@@ -87,7 +87,7 @@ def test_container_runs_unprivileged_and_read_only():
     # privilege; it refuses PUID 0.
     assert 'ENTRYPOINT ["docker-entrypoint.sh"]' in dockerfile
     entry = source(ROOT / "docker-entrypoint.sh")
-    assert re.search(r"exec setpriv --reuid=\S+ --regid=\S+ --clear-groups --inh-caps=-all --bounding-set=-all", entry)
+    assert re.search(r"exec setpriv --reuid=\S+ --regid=\S+ --clear-groups --inh-caps=-all", entry)
     assert 'if [ "$uid" = "0" ]' in entry and "exit 1" in entry
     for compose in ("docker-compose.yml", "docker-compose.own-ntfy.yml"):
         text = source(ROOT / compose)

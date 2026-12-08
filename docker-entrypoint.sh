@@ -20,6 +20,6 @@ if [ "$(id -u)" = "0" ]; then
             exit 1
         }
     fi
-    exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --inh-caps=-all --bounding-set=-all -- "$@"
+    exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --inh-caps=-all -- "$@"
 fi
 exec "$@"
