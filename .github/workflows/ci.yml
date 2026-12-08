@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
+      fail-fast: false   # one stuck Python version should not cancel the others
       matrix:
         python: ["3.11", "3.12", "3.13"]
     steps:
@@ -27,18 +28,14 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: System packages
-        # A stuck apt (lock held, slow mirror) fails this step after 8 minutes instead of hanging.
-        timeout-minutes: 8
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt_opts="-o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 -o Acquire::http::Timeout=30"
-          for attempt in 1 2 3; do
-            sudo -E apt-get $apt_opts update && \
-              sudo -E apt-get $apt_opts install -y --no-install-recommends ffmpeg && break
-            echo "apt attempt $attempt failed, trying again"; sleep 15
-          done
-          ffmpeg -version | head -n 1
+      - name: ffmpeg and ffprobe
+        # A static build, cached between runs, instead of apt: apt on the runners hung for minutes
+        # on end (twice on 8 Dec 2026).
+        uses: FedericoCarboni/setup-ffmpeg@v3
+        timeout-minutes: 5
+        with:
+          ffmpeg-version: release
+      - run: ffmpeg -version | head -n 1 && ffprobe -version | head -n 1
       - name: ntfy server binary (for end-to-end tests)
         run: |
           curl -sSL -o /tmp/ntfy.tgz \

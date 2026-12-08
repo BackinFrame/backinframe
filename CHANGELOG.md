@@ -9,8 +9,8 @@
 - Documentation brought up to date with 0.2 and 0.3: no folders to create, PUID/PGID, the new
   ports, how to update (Compose and Unraid), installing the Unraid template, the short ntfy topics,
   the button rule and the container's privileges.
-- CI: fixed runner image (Ubuntu 24.04), a time limit per job, and an apt step that retries
-  and stops after 8 minutes instead of hanging.
+- CI: fixed runner image (Ubuntu 24.04), a time limit per job, and ffmpeg from a cached static
+  build instead of apt, which hung on the runners.
 - CI is faster: the ZAP scan no longer waits for the tests, and the tests run on all cores
   (pytest-xdist). A push to main is checked in about 4 minutes.
 
