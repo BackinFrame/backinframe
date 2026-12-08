@@ -160,3 +160,13 @@ def test_english_ui(tmp_path, fake_ntfy, clock):
     svc = BackInFrame(s, db=Database(":memory:"), ntfy=fake_ntfy.client(), clock=clock)
     with TestClient(create_app(svc)) as c:
         assert "No recipients yet" in c.get("/").text
+
+
+def test_favicon_and_a_way_back_to_the_start_page(browser):
+    page = browser.get("/photos").text
+    assert '<a href="/">Ontvangers</a>' in page  # in the menu on every admin page
+    assert 'rel="icon" href="/favicon.ico"' in page
+    for path, kind in (("/favicon.ico", "image/x-icon"), ("/favicon-32.png", "image/png"),
+                       ("/apple-touch-icon.png", "image/png")):
+        resp = browser.get(path)
+        assert resp.status_code == 200 and resp.headers["content-type"] == kind and resp.content

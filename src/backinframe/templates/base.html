@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Back in Frame</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
   :root { --bg:#faf7f2; --card:#fff; --ink:#2b2622; --muted:#6b6058; --accent:#b04520; --on-accent:#fff; --line:#ece4da; --ok:#2f7d4f; --err:#b3261e; --focus:#3b6fd9; }
   @media (prefers-color-scheme: dark) { :root { --bg:#1d1a17; --card:#27231f; --ink:#f1ebe4; --muted:#b3a89d; --line:#3a342e; --accent:#f0956b; --on-accent:#1d1a17; --ok:#6cc08b; --err:#f2847a; --focus:#8fb0f2; } }
@@ -80,6 +83,7 @@
 <div class="wrap">
   <header><h1 class="brand"><a href="/">Back in Frame</a> <span aria-hidden="true">📷</span></h1>
     {% if auth and (logged_in or not auth.enabled) %}<nav class="admin-nav" aria-label="{{ _('ui_menu') }}">
+      <a href="/">{{ _('ui_recipients') }}</a>
       <a href="/photos">{{ _('ui_photos_nav') }}</a>
       <a href="/uploads">{{ _('ui_uploads') }}</a>
       <a href="/admins">{{ _('ui_admins') }}</a>

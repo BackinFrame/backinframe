@@ -47,7 +47,7 @@ class Settings:
     rescan_minutes: int = 60
     poll_seconds: int = 20
     web_host: str = "0.0.0.0"
-    web_port: int = 8080
+    web_port: int = 5078
     admin_password: str = ""
     image_max_edge: int = 2048
     send_videos: bool = True
@@ -56,7 +56,7 @@ class Settings:
     upload_max_mb: float = 500
     # The recipient web app: the public https address it is reachable on. Empty = off (ntfy only).
     app_url: str = ""
-    app_port: int = 8081
+    app_port: int = 5079
     vapid_subject: str = ""
     # Extra channels. Each is on when its settings are filled in; recipients pick one.
     smtp_host: str = ""

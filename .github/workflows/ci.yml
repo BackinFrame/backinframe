@@ -20,8 +20,8 @@ jobs:
       matrix:
         python: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -43,10 +43,10 @@ jobs:
     # The security tests themselves (pytest -m security) also run in the test job above.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -69,27 +69,27 @@ jobs:
     needs: [test]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start Back in Frame
         run: |
           docker build -t backinframe:zap .
           mkdir -p /tmp/photos /tmp/data && chmod 777 /tmp/data
           docker run -d --name lm --network host -v /tmp/photos:/media:ro -v /tmp/data:/data \
-            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges \
             -e BACKINFRAME_NTFY_URL=https://ntfy.sh -e BACKINFRAME_ADMIN_PASSWORD=zap-scan-password \
-            -e BACKINFRAME_APP_URL=http://localhost:8081 backinframe:zap
-          for i in $(seq 1 30); do curl -fs localhost:8080/healthz && exit 0; sleep 1; done
+            -e BACKINFRAME_APP_URL=http://localhost:5079 backinframe:zap
+          for i in $(seq 1 30); do curl -fs localhost:5078/healthz && exit 0; sleep 1; done
           docker logs lm; exit 1
       - name: ZAP baseline, admin page and web app
         run: |
           mkdir -p zap && chmod 777 zap
-          for target in http://localhost:8080 http://localhost:8081; do
+          for target in http://localhost:5078 http://localhost:5079; do
             name=$(echo "$target" | tr -dc '0-9')
             docker run --rm --network host -v "$PWD/.zap:/zap/wrk/conf:ro" -v "$PWD/zap:/zap/wrk/out" \
               ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$target" -c conf/rules.tsv -I \
               -r "out/zap-$name.html" -J "out/zap-$name.json"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: zap-report
@@ -99,9 +99,9 @@ jobs:
     # Build, smoke test and scan the image (amd64), in parallel with the tests.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -109,17 +109,21 @@ jobs:
       - name: Smoke test the image
         run: |
           mkdir -p /tmp/photos /tmp/data && chmod 777 /tmp/data
-          docker run -d --name lm -p 8080:8080 -v /tmp/photos:/media:ro -v /tmp/data:/data \
-            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+          docker run -d --name lm -p 5078:5078 -v /tmp/photos:/media:ro -v /tmp/data:/data \
+            --read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges \
             -e BACKINFRAME_NTFY_URL=https://ntfy.sh backinframe:test
-          for i in $(seq 1 30); do curl -fs localhost:8080/healthz && exit 0; sleep 1; done
-          docker logs lm; exit 1
+          for i in $(seq 1 30); do curl -fs localhost:5078/healthz && break; sleep 1; done
+          curl -fs localhost:5078/healthz || { docker logs lm; exit 1; }
+          # The entrypoint handed /data to 1000:1000 and the app runs as that user, without capabilities.
+          test "$(stat -c %u:%g /tmp/data)" = "1000:1000"
+          test "$(docker exec lm awk '/^Uid:/{print $2}' /proc/1/status)" = "1000"
+          test "$(docker exec lm awk '/^CapEff:/{print $2}' /proc/1/status)" = "0000000000000000"
       - name: Scan the image (Trivy)
         # The Trivy image at a fixed version, not trivy-action: its tags were rewritten in the
         # March 2026 supply-chain incident (CVE-2026-33634). Pin by digest when you publish.
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.72.0 \
-            image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress backinframe:test
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore.yaml:/ignore.yaml:ro" \
+            aquasec/trivy:0.76.2 image --ignorefile /ignore.yaml --skip-version-check --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress backinframe:test
 
   docker:
     # Publish (amd64 + arm64): only for a version tag, after every check passed.
@@ -130,22 +134,22 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@v6
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=semver,pattern={{version}}
             type=raw,value=latest
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64

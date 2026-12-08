@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>backinframe</Name>
+  <Name>BackinFrame</Name>
   <Repository>ghcr.io/backinframe/backinframe:latest</Repository>
   <Registry>https://github.com/backinframe/backinframe/pkgs/container/backinframe</Registry>
   <Network>bridge</Network>
@@ -13,6 +13,10 @@
     <WebPage>https://backinframe.com</WebPage>
   </Maintainer>
   <Changes>
+### 0.2.0 (2026-12-08)
+- New default ports 5078 (admin page) and 5079 (web app). Update your port mappings.
+- Folders are created for you; PUID/PGID instead of --user. Container name BackinFrame.
+- ntfy buttons confirm within seconds and count once per photo; shorter, easy-to-read topics.
 ### 0.1.1 (2026-11-19)
 - Latest Debian security updates in the image; launch video in the README.
 ### 0.1.0 (2026-11-15)
@@ -22,14 +26,15 @@
   </Changes>
   <Overview>Back in Frame sends a photo or video from a folder of your choice to your phone now and then, as a notification - so the photos you took get seen again. Recipients use the Back in Frame web app (needs an https address, e.g. via your reverse proxy) or the free ntfy app. Photos from "this day, years ago" get priority; each recipient chooses their own rhythm and can tap More / Less / Pause under every photo. Works through the public ntfy.sh without open ports, or with your own ntfy server for full privacy. Mount your photo share read-only on /media.</Overview>
   <Category>MediaApp:Photos Tools:Utilities</Category>
-  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <WebUI>http://[IP]:[PORT:5078]/</WebUI>
   <Icon>https://raw.githubusercontent.com/backinframe/unraid-templates/main/icon.png</Icon>
-  <ExtraParams>--user 99:100</ExtraParams>
-  <Config Name="Admin page" Target="8080" Default="8080" Mode="tcp" Description="Web page to add recipients and change settings." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
-  <Config Name="Web app" Target="8081" Default="8081" Mode="tcp" Description="Recipient web app. Only this port goes behind your reverse proxy; the admin page stays at home." Type="Port" Display="always" Required="false" Mask="false">8081</Config>
+  <Config Name="Admin page" Target="5078" Default="5078" Mode="tcp" Description="Web page to add recipients and change settings." Type="Port" Display="always" Required="true" Mask="false">5078</Config>
+  <Config Name="Web app" Target="5079" Default="5079" Mode="tcp" Description="Recipient web app. Only this port goes behind your reverse proxy; the admin page stays at home." Type="Port" Display="always" Required="false" Mask="false">5079</Config>
   <Config Name="Web app address" Target="BACKINFRAME_APP_URL" Default="" Mode="" Description="The https address of the web app, e.g. https://memories.example.com. Empty = ntfy only." Type="Variable" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="Photos" Target="/media" Default="/mnt/user/photos/backinframe" Mode="ro" Description="Folder with the photos and videos to send (read-only). Subfolders per trip become the notification title." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/photos/backinframe</Config>
-  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/backinframe" Mode="rw" Description="Database. Keep this: it holds the recipients and their topics." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/backinframe</Config>
+  <Config Name="Photos" Target="/media" Default="/mnt/user/photos/backinframe" Mode="ro" Description="Folder with the photos and videos to send (read-only). Subfolders per trip become the notification title. Created for you if it does not exist." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/photos/backinframe</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/backinframe" Mode="rw" Description="Database. Keep this: it holds the recipients and their topics. Created for you if it does not exist." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/backinframe</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User that owns the data folder and runs Back in Frame. 99 = nobody on Unraid." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group of that user. 100 = users on Unraid." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
   <Config Name="Time zone" Target="TZ" Default="Europe/Amsterdam" Mode="" Description="Time zone for the time windows." Type="Variable" Display="always" Required="true" Mask="false">Europe/Amsterdam</Config>
   <Config Name="Language" Target="BACKINFRAME_LANGUAGE" Default="en|nl|de|fr|es|it|pt|pl|ru|zh|ja" Mode="" Description="Language of the admin page, and of recipients who have no language of their own." Type="Variable" Display="always" Required="false" Mask="false">en</Config>
   <Config Name="Admin password" Target="BACKINFRAME_ADMIN_PASSWORD" Default="" Mode="" Description="Optional password for the admin page. With it you can turn on two-step verification under Security." Type="Variable" Display="always" Required="false" Mask="true"></Config>

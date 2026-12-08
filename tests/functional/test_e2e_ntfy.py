@@ -81,8 +81,16 @@ def test_photo_arrives_on_phone_with_buttons_that_work(ntfy_server, media_dir, t
     confirm = ntfy_server.wait_messages(r.topic, 3)[-1]
     assert confirm["message"] == "Done! From now on: 2 memories per day."
 
-    # tap "Pause" -> paused for a week, nothing goes out meanwhile
+    # tapping again on the same notification changes nothing: one adjustment per photo
+    press(photo["actions"][0])
     press(photo["actions"][2])
+    assert svc.poll_controls() == 0
+    assert svc.db.recipient(r.id).per_day == 2 and svc.db.recipient(r.id).paused_until is None
+
+    # "Pause" under the next photo -> paused for a week, nothing goes out meanwhile
+    assert svc.send_now(r.id).status == "ok"
+    second = ntfy_server.wait_messages(r.topic, 4)[-1]
+    press(second["actions"][2])
     assert svc.poll_controls() == 1
     paused = svc.db.recipient(r.id)
     assert paused.paused_until is not None
@@ -144,3 +152,31 @@ def test_no_videos_when_disabled(ntfy_server, media_dir, tmp_path, clock):
         svc.send_now(r.id)
     names = {m["attachment"]["name"] for m in ntfy_server.wait_messages(r.topic, 4)}
     assert names == {"photo.jpg"}
+
+
+def test_buttons_work_within_seconds_through_the_live_subscription(ntfy_server, media_dir, tmp_path, clock):
+    import threading
+    import time
+
+    make_image(media_dir / "Kreta 2019" / "beach.jpg", taken=datetime(2019, 6, 1, 10))
+    svc = build(ntfy_server, media_dir, tmp_path, clock)
+    svc.rescan()
+    r = svc.create_recipient("Vera", welcome=False)
+    stop = threading.Event()
+    follower = threading.Thread(target=svc.follow_controls, args=(stop,), daemon=True)
+    follower.start()
+    try:
+        assert svc.send_now(r.id).status == "ok"
+        photo = ntfy_server.wait_messages(r.topic, 1)[-1]
+        deadline = time.monotonic() + 5
+        while not svc.controls_live and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert svc.controls_live
+        press(photo["actions"][0])
+        deadline = time.monotonic() + 3
+        while svc.db.recipient(r.id).per_day == 1 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert svc.db.recipient(r.id).per_day == 2  # no poll needed
+        assert ntfy_server.wait_messages(r.topic, 2)[-1]["message"] == "Done! From now on: 2 memories per day."
+    finally:
+        stop.set()

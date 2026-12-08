@@ -20,7 +20,7 @@ Everything is stored in a single SQLite file.
 Every 5 seconds, the main loop:
 
 1. **Rescans** the folder if `RESCAN_MINUTES` have passed. The first scan runs at startup.
-2. **Polls** the control topics if `POLL_SECONDS` have passed.
+2. **Polls** the control topics if `POLL_SECONDS` have passed and the live subscription is down.
 3. **Sends** to every active recipient whose next moment has come, then plans their next moment.
 
 Errors are logged and the loop keeps going. If ntfy is unreachable, the send is logged as
@@ -112,15 +112,21 @@ Per recipient there are four settings: `per_day`, `every_days`, a time window an
   go in query parameters, which (unlike HTTP headers) handle non-ASCII text such as accents and
   emoji.
 - **Buttons:** each button is an ntfy `http` action:
-  `http, More, https://ntfy.sh/<control-topic>, method=POST, body=more, clear=true`.
+  `http, More, https://ntfy.sh/<control-topic>, method=POST, body=more 3f9a0c12, clear=true`.
+  The second word is a random reference shared by the three buttons of one notification.
   When it is tapped, the ntfy app on the phone sends the POST directly. Back in Frame is not involved
   and needs no reachable address.
-- **Reading taps:** every `POLL_SECONDS`, `GET /<ctl1>,<ctl2>,…/json?poll=1&since=<time>` fetches
-  new messages on all control topics in one request.
-  - The newest time seen is stored; on first start, polling begins at the creation time of the
+- **Reading taps:** a separate thread keeps one live subscription on all control topics
+  (`GET /<ctl1>,<ctl2>,…/json?since=<time>`), so a tap is applied and confirmed within a second
+  or two. It subscribes again when a recipient is added or removed. While that connection is down,
+  the main loop polls instead, every `POLL_SECONDS` (`…/json?poll=1&since=<time>`).
+  - The newest time seen is stored; on first start, reading begins at the creation time of the
     oldest recipient.
   - Message IDs are remembered for two days, so a tap is never applied twice, even after a
     restart.
+  - **One adjustment per notification:** the first tap on a notification counts; further taps on
+    the same notification (any of its buttons) are ignored for 30 days. Tapping *More* five times
+    in a row therefore never turns 1 photo a day into 6.
 - **Confirmation:** after applying a command, a short text message is sent to the recipient's
   topic.
 - **Subscribing:** the QR code on the recipient page holds an
@@ -132,7 +138,7 @@ Per recipient there are four settings: `per_day`, `every_days`, a time window an
 ## The web app
 
 The recipient web app runs as a second FastAPI app on its own port (`BACKINFRAME_APP_PORT`,
-8081), so the admin page never has to face the internet. Both share the scheduler, the selector
+5079), so the admin page never has to face the internet. Both share the scheduler, the selector
 and the database.
 
 - **Pages:** `/a/<secret>/` (gallery, notification switch, rhythm buttons), its manifest, a

@@ -77,7 +77,7 @@ where it came from and how long ago it was.
 
 ## Unraid Community Applications — Overview field
 
-> Back in Frame sends a photo or video from a folder of your choice to the people you choose now and then, as a notification — so the photos you took get seen again. Photos from "this day, years ago" get priority; each recipient sets their own rhythm with More / Less / Pause. Recipients use the Back in Frame web app (put port 8081 behind your reverse proxy), the free ntfy app through ntfy.sh (no open ports), or e-mail, Telegram, Signal, Matrix or Discord once configured. Eleven languages. Mount your photo share read-only on /media.
+> Back in Frame sends a photo or video from a folder of your choice to the people you choose now and then, as a notification — so the photos you took get seen again. Photos from "this day, years ago" get priority; each recipient sets their own rhythm with More / Less / Pause. Recipients use the Back in Frame web app (put port 5079 behind your reverse proxy), the free ntfy app through ntfy.sh (no open ports), or e-mail, Telegram, Signal, Matrix or Discord once configured. Eleven languages. Mount your photo share read-only on /media.
 
 **Category:** `MediaApp:Photos Tools:Utilities`
 

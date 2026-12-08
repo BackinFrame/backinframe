@@ -50,7 +50,11 @@ memories you received the year before. The sender can turn this off for you.
      not `ntfy.sh`, first turn on *Use another server* and enter that address.
 3. **Allow notifications** when the app asks.
 
-You get a welcome message right away.
+You get a welcome message right away. The topic looks like `bif-k7m2-x9pq-r3ta-hn8w-v2cd`:
+lowercase letters and digits only, without 0, o, 1, l and i, so it is easy to type over.
+
+Under every photo are **More**, **Less** and **Pause 1 week**. Tap one: a confirmation follows
+within a few seconds. Each photo counts once; tapping its buttons again changes nothing.
 
 ## By e-mail
 

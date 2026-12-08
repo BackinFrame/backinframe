@@ -26,7 +26,7 @@ and Discord in [section 5](#5-e-mail-telegram-signal-matrix-and-discord).
 |---|---|---|
 | What the recipient installs | nothing: they open a link and, on an iPhone, add it to the home screen | the free ntfy app, then subscribe to a topic |
 | What they see | a notification, plus a gallery of everything they received | a notification with the photo attached |
-| What you need | an https address for port 8081 (reverse proxy or tunnel) | nothing: works through the public ntfy.sh without open ports |
+| What you need | an https address for port 5079 (reverse proxy or tunnel) | nothing: works through the public ntfy.sh without open ports |
 | Where photos pass through | only your server; the push message itself is end-to-end encrypted | briefly stored on ntfy.sh, or your own ntfy server |
 
 Without `BACKINFRAME_APP_URL` the web app is off and every recipient uses ntfy, so you can
@@ -51,12 +51,12 @@ server.
 ```bash
 mkdir backinframe && cd backinframe
 curl -O https://raw.githubusercontent.com/backinframe/backinframe/main/docker-compose.yml
-mkdir photos data
-docker compose up -d
+docker compose up -d          # creates ./photos and ./data for you
 docker compose logs -f        # optional: watch it start
 ```
 
-Open `http://<host>:8080`. The first scan of the folder runs at startup and then every hour; the
+Put your photos in `./photos` and open `http://<host>:5078`. `./data` belongs to `PUID:PGID`
+(1000:1000 unless you change them in the compose file). The first scan of the folder runs at startup and then every hour; the
 **Scan again now** button starts one immediately.
 
 Edit `docker-compose.yml` to set:
@@ -69,43 +69,43 @@ The photo folder is mounted **read-only**: Back in Frame never changes your file
 
 ## 3. Install on Unraid
 
-Use the template in `publish/unraid/templates/backinframe.xml`, or add the container by hand
+Use the template in `publish/unraid/templates/backinframe.xml` (the container is called *BackinFrame*), or add the container by hand
 (*Docker → Add Container*):
 
 | Field | Value |
 |---|---|
 | Repository | `ghcr.io/backinframe/backinframe:latest` |
 | Network type | bridge |
-| Port | container `8080` → host `8080` (admin page) |
-| Port | container `8081` → host `8081` (web app, optional) |
+| Port | container `5078` → host `5078` (admin page) |
+| Port | container `5079` → host `5079` (web app, optional) |
 | Path `/media` | your photo share, e.g. `/mnt/user/photos/backinframe`. Access mode: **Read Only** |
 | Path `/data` | `/mnt/user/appdata/backinframe` |
 | Variable `TZ` | `Europe/Amsterdam` |
 | Variable `BACKINFRAME_LANGUAGE` | `en` or `nl` |
 | Variable `BACKINFRAME_APP_URL` | optional: the https address of the web app (§4) |
 | Variable `BACKINFRAME_ADMIN_PASSWORD` | optional |
-| Extra parameters | `--user 99:100` (nobody:users, so it can read the share and write appdata) |
+| Variables `PUID` / `PGID` | `99` / `100` (nobody:users). Back in Frame creates the appdata folder and gives it to this user; Docker creates a missing photo folder |
 
 The WebUI link opens the admin page.
 
 ## 4. The recipient web app
 
-The web app is a small website on port **8081** that recipients add to their home screen. It
+The web app is a small website on port **5079** that recipients add to their home screen. It
 shows a notification for every memory and keeps a gallery of the last 60 they received. It uses
 Web Push, which works on Android, desktop browsers and iPhone/iPad (iOS 16.4 and later, once the
 page is on the home screen).
 
-1. **Give port 8081 an https address.** Phones only allow notifications over https. Use your
+1. **Give port 5079 an https address.** Phones only allow notifications over https. Use your
    reverse proxy, for example Caddy:
 
    ```caddy
    memories.example.com {
-       reverse_proxy 127.0.0.1:8081
+       reverse_proxy 127.0.0.1:5079
    }
    ```
 
-   A Cloudflare Tunnel or Tailscale Funnel works too. Only port 8081 faces the internet; the
-   admin page on 8080 stays on your own network. Port 8081 serves nothing but `/a/<secret>`
+   A Cloudflare Tunnel or Tailscale Funnel works too. Only port 5079 faces the internet; the
+   admin page on 5078 stays on your own network. Port 5079 serves nothing but `/a/<secret>`
    pages and `/healthz`.
 2. **Set `BACKINFRAME_APP_URL=https://memories.example.com`** and restart. New recipients
    now use the web app; existing ones can be switched on their page under *Delivery*.
@@ -235,11 +235,11 @@ one.
 Use `docker-compose.own-ntfy.yml`. It runs ntfy next to Back in Frame.
 
 1. **Choose a public address**, e.g. `https://ntfy.example.org`, and point your reverse proxy at
-   port `8081` of the host. Caddy example:
+   port `8082` of the host. Caddy example:
 
    ```caddy
    ntfy.example.org {
-       reverse_proxy 127.0.0.1:8081
+       reverse_proxy 127.0.0.1:8082
    }
    ```
 
@@ -447,11 +447,11 @@ All settings are environment variables.
 | `BACKINFRAME_TIMEZONE` | `TZ` or `Europe/Amsterdam` | Time zone of the time windows |
 | `BACKINFRAME_ADMIN_PASSWORD` | – | Password for the admin page's login screen; with it you can also turn on two-step verification (§10) |
 | `BACKINFRAME_RESCAN_MINUTES` | `60` | Folder scan interval |
-| `BACKINFRAME_POLL_SECONDS` | `20` | How often button taps are fetched |
+| `BACKINFRAME_POLL_SECONDS` | `20` | How often ntfy button taps are fetched while the live subscription is down (Telegram/Signal: always) |
 | `BACKINFRAME_WEB_HOST` | `0.0.0.0` | Admin page listen address |
-| `BACKINFRAME_WEB_PORT` | `8080` | Admin page port |
+| `BACKINFRAME_WEB_PORT` | `5078` | Admin page port |
 | `BACKINFRAME_APP_URL` | – | Public https address of the web app. Empty = web app off |
-| `BACKINFRAME_APP_PORT` | `8081` | Web app port (must differ from the admin port) |
+| `BACKINFRAME_APP_PORT` | `5079` | Web app port (must differ from the admin port) |
 | `BACKINFRAME_VAPID_SUBJECT` | the app address | `mailto:` or `https://` contact for push services |
 | `BACKINFRAME_SMTP_HOST` | – | Mail server for the e-mail channel. Empty = e-mail off |
 | `BACKINFRAME_SMTP_PORT` | `587` | |
@@ -490,10 +490,14 @@ Invalid values stop the program at startup with a clear message, for example
   `BACKINFRAME_ADMIN_PASSWORD` if others can reach it; then turn on two-step verification (below)
   or put it behind your own login. Form posts from other websites are refused.
 - **Read-only media.** Mount the photo folder read-only; Back in Frame never needs to write there.
-- **Unprivileged.** The container runs as UID 1000 by default, or 99:100 on Unraid. The compose
-  files run it read-only (it writes only to `/data` and a temporary `/tmp`), without Linux
-  capabilities and with `no-new-privileges`. On Unraid you can add the same in *Extra Parameters*:
-  `--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`.
+- **Unprivileged.** Back in Frame runs as `PUID:PGID` (1000:1000 by default, 99:100 on Unraid).
+  The entrypoint starts as root only to create `/data` and give it to that user, then drops every
+  privilege before the app starts; it refuses `PUID=0`. The compose files run it read-only (it
+  writes only to `/data` and a temporary `/tmp`), with `no-new-privileges` and no capabilities
+  except CHOWN, SETUID and SETGID for that first step. On Unraid you can add the same in *Extra
+  Parameters*: `--read-only --tmpfs /tmp --cap-drop ALL --cap-add CHOWN --cap-add SETUID
+  --cap-add SETGID --security-opt no-new-privileges`. Prefer `--user`? Then create and chown
+  the data folder yourself; the entrypoint leaves it alone.
 - **Password guessing:** after 10 wrong admin passwords in 15 minutes, that address has to wait;
   after 5 wrong codes, the second step waits too.
 - **Security headers** on every page (a strict Content Security Policy, no framing, no sniffing,
@@ -567,9 +571,9 @@ admins: then everyone who can reach the page is one.
 Already running Authelia, Authentik or Keycloak? Then let that login guard the admin page, with
 its own two-step verification. Two rules:
 
-- **Only the admin page (port 8080) goes behind the login, never the web app (port 8081):**
+- **Only the admin page (port 5078) goes behind the login, never the web app (port 5079):**
   recipients open their link without an account.
-- **The admin port must not be reachable around the proxy.** Remove `ports: - "8080:8080"` from the
+- **The admin port must not be reachable around the proxy.** Remove `ports: - "5078:5078"` from the
   compose file and let the proxy reach the container over a Docker network. Otherwise anyone on
   the network skips the login.
 
@@ -583,7 +587,7 @@ memories-admin.example.org {
         uri /api/authz/forward-auth
         copy_headers Remote-User Remote-Groups
     }
-    reverse_proxy backinframe:8080
+    reverse_proxy backinframe:5078
 }
 ```
 
@@ -595,7 +599,7 @@ oauth2-proxy \
   --provider=keycloak-oidc --oidc-issuer-url=https://sso.example.org/realms/home \
   --client-id=backinframe --client-secret=… --cookie-secret=… \
   --email-domain='*' --allowed-role=backinframe-admin \
-  --upstream=http://backinframe:8080 --http-address=0.0.0.0:4180
+  --upstream=http://backinframe:5078 --http-address=0.0.0.0:4180
 ```
 
 Point your reverse proxy for the admin host name at `oauth2-proxy:4180`. Authentik also has its own
@@ -610,24 +614,24 @@ Point your reverse proxy for the admin host name at `oauth2-proxy:4180`. Authent
   - `GET /healthz` returns `{"status":"ok", ...}` with the number of photos and videos, and needs
     no password;
   - the container has a Docker `HEALTHCHECK`;
-  - for Uptime Kuma and the like, monitor `http://<host>:8080/healthz`.
+  - for Uptime Kuma and the like, monitor `http://<host>:5078/healthz`.
 - **Logs:** `docker compose logs backinframe`. They show scans, sends, skipped files and button taps.
 
 ## 12. Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| *0 photos* on the admin page | Wrong mount, or the container user cannot read the folder. Check with `docker exec backinframe ls /media`. On Unraid use `--user 99:100`. |
+| *0 photos* on the admin page | Wrong mount, or the container user cannot read the folder. Check with `docker exec backinframe ls /media` (on Unraid: `BackinFrame`). Set `PUID`/`PGID` to a user that can read the share (Unraid: 99/100). |
 | "No photos found in the folder" when sending | Same as above, or only unsupported formats. |
 | Welcome message arrives, photos never do | Look at *Next* on the admin page; it may simply be outside the time window. Use **Send a photo now** to test. |
-| The buttons do nothing | The phone cannot reach the address in `BACKINFRAME_NTFY_PUBLIC_URL`, or the control topic is blocked by ntfy access control. Taps are fetched every `POLL_SECONDS`. |
+| The buttons do nothing | The phone cannot reach the address in `BACKINFRAME_NTFY_PUBLIC_URL`, or the control topic is blocked by ntfy access control. Taps arrive within seconds; only the first tap on each notification counts. |
 | iPhone gets messages only when the app is open | Own server without `NTFY_UPSTREAM_BASE_URL=https://ntfy.sh`. |
 | Videos never arrive | They are larger than the server limit and cannot be compressed under it (too long). See `skipped` in the history. Use your own ntfy server or `BACKINFRAME_SEND_VIDEOS=false`. |
 | `attachment too large` in the logs | The server lowered its limit. Back in Frame halves its own limit and retries at the next send. You can also set `BACKINFRAME_MAX_ATTACHMENT_MB`. |
 | `429` / `poll failed` in the logs | ntfy rate limit. Do not set `POLL_SECONDS` below about 10 on ntfy.sh. On your own server, exempt Back in Frame with `NTFY_VISITOR_REQUEST_LIMIT_EXEMPT_HOSTS`. |
 | Web app: *This browser cannot show notifications* | On an iPhone the page must be opened from the home screen (iOS 16.4+). Elsewhere: an old browser, or a private window. |
-| Web app: no notifications although they are on | The device count on the recipient page shows whether a device signed up. Check that `BACKINFRAME_APP_URL` is the exact https address of port 8081, and look for `push failed` in the logs. |
-| Web app: the link gives *Not found* | The recipient is set to ntfy, was deleted, or the reverse proxy points at 8080 instead of 8081. |
+| Web app: no notifications although they are on | The device count on the recipient page shows whether a device signed up. Check that `BACKINFRAME_APP_URL` is the exact https address of port 5079, and look for `push failed` in the logs. |
+| Web app: the link gives *Not found* | The recipient is set to ntfy, was deleted, or the reverse proxy points at 5078 instead of 5079. |
 | Channel missing from the *Delivery* menu | Its settings are incomplete; the log shows a configuration error at startup if one half is missing. Discord is hidden with `DISCORD_ENABLED=false`. |
 | Telegram: `Forbidden: bot was blocked by the user` | The recipient blocked or never started the bot. Ask them to tap Start again. |
 | Telegram: the bot does not answer /start | A webhook is set on the bot by another program; Back in Frame uses `getUpdates`. Remove it with `https://api.telegram.org/bot<token>/deleteWebhook`. |

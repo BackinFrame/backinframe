@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 — 2026-12-08
+
+Upgrading from 0.1.x: the ports inside the container changed. Map host ports to `5078` (admin
+page) and `5079` (web app), and point your reverse proxy at the new web app port.
+
+- New default ports: 5078 for the admin page, 5079 for the web app (were 8080 and 8081, which
+  many other containers use).
+- No more creating and chown-ing folders by hand: the container creates `/data` and gives it to
+  `PUID:PGID` (default 1000:1000; Unraid template 99:100), then drops every privilege before Back
+  in Frame starts. `--user` keeps working as before.
+- ntfy buttons: taps arrive through a live subscription, so the confirmation comes within seconds
+  instead of up to `POLL_SECONDS` later; polling remains as a fallback. Each notification changes
+  the rhythm only once, however often its buttons are tapped.
+- Shorter ntfy topics for new recipients, like `bif-k7m2-x9pq-r3ta-hn8w-v2cd`: lowercase letters
+  and digits without look-alikes (0/o, 1/l/i). Existing recipients keep their topic.
+- Admin page: a favicon, and *Recipients* as the first menu item to get back to the start page.
+- Unraid: the container is called *BackinFrame*; PUID/PGID instead of `--user 99:100`.
+- Image: Debian security updates are installed at build time again; CI back on the current
+  versions of the GitHub Actions.
+
 ## 0.1.1 — 2026-11-19
 
 - The image now installs the latest Debian security updates at build time (among them zlib,

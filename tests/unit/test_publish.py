@@ -24,14 +24,14 @@ def test_template_settings_exist():
     assert root.findtext("Repository").startswith("ghcr.io/")
     for tag in ("Name", "Overview", "Category", "Icon", "Support", "Project", "TemplateURL", "Changes"):
         assert (root.findtext(tag) or "").strip(), tag
-    known = {PREFIX + k for k in _FIELDS} | {"TZ"}
+    known = {PREFIX + k for k in _FIELDS} | {"TZ", "PUID", "PGID"}  # PUID/PGID: docker-entrypoint.sh
     for cfg in root.iter("Config"):
         if cfg.get("Type") == "Variable":
             assert cfg.get("Target") in known, cfg.get("Target")
         if cfg.get("Type") == "Path":
             assert cfg.get("Target") in ("/media", "/data")
     targets = {c.get("Target") for c in root.iter("Config")}
-    assert {"BACKINFRAME_REACTIONS", "BACKINFRAME_YEAR_REVIEW", "8080", "/media"} <= targets
+    assert {"BACKINFRAME_REACTIONS", "BACKINFRAME_YEAR_REVIEW", "5078", "/media"} <= targets
 
 
 def test_support_link_is_the_same_in_both_files():

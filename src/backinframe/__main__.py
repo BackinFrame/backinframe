@@ -63,6 +63,7 @@ def main() -> int:
     stop = threading.Event()
     worker = threading.Thread(target=service.run_forever, args=(stop,), name="backinframe-loop", daemon=True)
     worker.start()
+    threading.Thread(target=service.follow_controls, args=(stop,), name="backinframe-buttons", daemon=True).start()
 
     servers = [QuietServer(uvicorn.Config(
         create_app(service), host=settings.web_host, port=settings.web_port, log_level="warning", access_log=False,

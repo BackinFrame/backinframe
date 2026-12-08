@@ -28,10 +28,10 @@ So the photos from that trip finally get looked at again.
 
 1. Install it from Community Applications (search for *Back in Frame*).
 2. Point *Photos* at a share with your photos. It is mounted read-only.
-3. Open the WebUI (port 8080), add a recipient and scan the QR code or send the link.
+3. Open the WebUI (port 5078), add a recipient and scan the QR code or send the link.
 
-The admin page (8080) is for your LAN or VPN. Only the web app port (8081) goes behind your
-reverse proxy, and only if you use the web app. Set *Admin password* if others can reach 8080.
+The admin page (5078) is for your LAN or VPN. Only the web app port (5079) goes behind your
+reverse proxy, and only if you use the web app. Set *Admin password* if others can reach 5078.
 
 **Asking for help**
 

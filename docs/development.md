@@ -14,7 +14,7 @@ To run the program locally against the public ntfy.sh:
 
 ```bash
 mkdir -p /tmp/lm/photos && cp ~/Pictures/*.jpg /tmp/lm/photos/
-BACKINFRAME_MEDIA_DIR=/tmp/lm/photos BACKINFRAME_DATA_DIR=/tmp/lm/data BACKINFRAME_WEB_PORT=8080 backinframe
+BACKINFRAME_MEDIA_DIR=/tmp/lm/photos BACKINFRAME_DATA_DIR=/tmp/lm/data BACKINFRAME_WEB_PORT=5078 backinframe
 ```
 
 ## Tests

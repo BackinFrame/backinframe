@@ -82,12 +82,19 @@ def test_password_is_compared_in_constant_time():
 def test_container_runs_unprivileged_and_read_only():
     """ASVS 13.2 / 15.2: least privilege for the container."""
     dockerfile = source(ROOT / "Dockerfile")
-    assert re.search(r"^USER\s+(?!root)\S+", dockerfile, re.M)
     assert "HEALTHCHECK" in dockerfile
+    # Without USER the entrypoint starts as root only to hand /data to PUID:PGID, then drops every
+    # privilege; it refuses PUID 0.
+    assert 'ENTRYPOINT ["docker-entrypoint.sh"]' in dockerfile
+    entry = source(ROOT / "docker-entrypoint.sh")
+    assert re.search(r"exec setpriv --reuid=\S+ --regid=\S+ --clear-groups --inh-caps=-all --bounding-set=-all", entry)
+    assert 'if [ "$uid" = "0" ]' in entry and "exit 1" in entry
     for compose in ("docker-compose.yml", "docker-compose.own-ntfy.yml"):
         text = source(ROOT / compose)
         assert "/media:ro" in text, compose
         assert "read_only: true" in text and "no-new-privileges:true" in text and "cap_drop: [ALL]" in text, compose
+        added = re.findall(r"cap_add: \[([^\]]*)\]", text)
+        assert all(set(c.replace(" ", "").split(",")) <= {"CHOWN", "SETUID", "SETGID"} for c in added), compose
         assert not re.search(r"privileged:\s*true", text), compose
 
 

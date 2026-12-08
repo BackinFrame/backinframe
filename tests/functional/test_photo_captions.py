@@ -17,7 +17,7 @@ from backinframe.db import Database
 from backinframe.service import BackInFrame
 from backinframe.web import create_app
 
-ADMIN = "http://localhost:8080"
+ADMIN = "http://localhost:5078"
 APP = "https://photos.example.org"
 
 

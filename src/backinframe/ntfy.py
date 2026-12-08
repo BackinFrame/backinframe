@@ -125,5 +125,29 @@ class NtfyClient:
                 messages.append(msg)
         return messages
 
+    def stream(self, topics: list[str], since: str, stop=None):
+        """Yield messages on ``topics`` as they arrive (one long-lived connection), starting after
+        ``since``. ntfy sends a keepalive about every 45 s; those are yielded as ``None`` so the
+        caller can check whether it should stop or resubscribe."""
+        url = f"{self.base_url}/{','.join(topics)}/json"
+        timeout = httpx.Timeout(10, read=120)
+        try:
+            with self._client.stream("GET", url, params={"since": since}, headers=self._headers,
+                                     timeout=timeout) as resp:
+                resp.raise_for_status()
+                for line in resp.iter_lines():
+                    if stop is not None and stop.is_set():
+                        return
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        msg = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    yield msg if msg.get("event") == "message" else None
+        except httpx.HTTPError as exc:
+            raise NtfyError(f"subscription failed: {exc}") from exc
+
     def close(self) -> None:
         self._client.close()

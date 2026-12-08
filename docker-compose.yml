@@ -2,11 +2,11 @@
 #
 #   1. Put photos/videos in ./photos (one subfolder per trip is nice, not required)
 #   2. docker compose up -d
-#   3. Open http://<this-machine>:8080, add a recipient
+#   3. Open http://<this-machine>:5078, add a recipient
 #
 # Recipients get memories in one of two ways:
 #   - the Back in Frame web app (recommended): set BACKINFRAME_APP_URL to the https address
-#     your reverse proxy or tunnel gives port 8081. Only that port faces the internet.
+#     your reverse proxy or tunnel gives port 5079. Only that port faces the internet.
 #   - the free ntfy app, through the public ntfy.sh server: works without any open port.
 # Want your own ntfy server? See docker-compose.own-ntfy.yml.
 
@@ -17,17 +17,20 @@ services:
     container_name: backinframe
     restart: unless-stopped
     ports:
-      - "8080:8080"                # admin page: keep this on your own network
-      - "8081:8081"                # recipient web app: this one goes behind your reverse proxy
+      - "5078:5078"                # admin page: keep this on your own network
+      - "5079:5079"                # recipient web app: this one goes behind your reverse proxy
     read_only: true                # the container only writes to /data and a temporary /tmp
     tmpfs: [/tmp]
     cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]   # only so the entrypoint can hand ./data to PUID:PGID; the app itself runs without any
     security_opt: [no-new-privileges:true]
     volumes:
       - ./photos:/media:ro         # your photo/video folder, read-only
       - ./data:/data               # database and push key (keep this!)
     environment:
       TZ: Europe/Amsterdam
+      PUID: "1000"                  # the user that owns ./data; the folders are created for you
+      PGID: "1000"
       BACKINFRAME_LANGUAGE: en       # en nl de fr es it pt pl ru zh ja
       # More channels, each optional (see docs/admin-guide.md, section 5):
       # BACKINFRAME_SMTP_HOST: smtp.example.org
@@ -50,4 +53,3 @@ services:
       # BACKINFRAME_APP_URL: https://memories.example.com   # turns the web app on
       # BACKINFRAME_ADMIN_PASSWORD: choose-a-password       # protects the admin page
       # BACKINFRAME_SEND_VIDEOS: "false"
-    # user: "99:100"               # Unraid: nobody:users

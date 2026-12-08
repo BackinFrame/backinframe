@@ -38,9 +38,16 @@ class SendResult:
     detail: str = ""
 
 
-def new_topic(prefix: str = "backinframe") -> str:
-    # ntfy topics: [-_A-Za-z0-9]{1,64}. ~190 bits of randomness: it is a password.
-    return f"{prefix}-{secrets.token_urlsafe(24)}"
+# Lowercase letters and digits without the ones that look alike (0/o, 1/l/i): easy to read aloud
+# and to type over on an iPhone.
+TOPIC_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
+
+
+def new_topic(prefix: str = "bif") -> str:
+    """An ntfy topic like ``bif-k7m2-x9pq-r3ta-hn8w-v2cd``: 20 random characters (~99 bits) in
+    groups of four. Topics on a public ntfy server are secret names, so this is the password."""
+    chars = "".join(secrets.choice(TOPIC_ALPHABET) for _ in range(20))
+    return "-".join([prefix, *(chars[i:i + 4] for i in range(0, 20, 4))])
 
 
 class BackInFrame:
@@ -67,6 +74,7 @@ class BackInFrame:
         self._sync_thread: threading.Thread | None = None
         self.last_reply = ""  # the text of the last command reply (shown in the web app)
         self._lock = threading.RLock()
+        self.controls_live = False  # True while follow_controls has a live ntfy subscription
 
     # -- helpers ---------------------------------------------------------
     def now(self) -> datetime:
@@ -227,8 +235,11 @@ class BackInFrame:
                 (i18n.t(lang, "btn_pause"), "pause")]
 
     def actions_for(self, r: Recipient) -> list[HttpAction]:
+        """The buttons under one ntfy notification. They all carry the same short reference, so a
+        notification changes the rhythm at most once, however often its buttons are tapped."""
         url = self.control_url(r)
-        return [HttpAction(label, url, command) for label, command in self.buttons(r)]
+        ref = secrets.token_hex(4)
+        return [HttpAction(label, url, f"{command} {ref}") for label, command in self.buttons(r)]
 
     def channel_message(self, r: Recipient, title: str, text: str = "", prepared: media.Prepared | None = None,
                         kind: str = "") -> channels.Message:
@@ -395,7 +406,7 @@ class BackInFrame:
         language = self._check_language(language)
         sched = Schedule(**{**Schedule().__dict__, **schedule_fields}).validate()
         with self._lock:
-            rid = self.db.insert_recipient(name, new_topic(), new_topic("backinframe-ctl"), self.now(),
+            rid = self.db.insert_recipient(name, new_topic(), new_topic("bif-ctl"), self.now(),
                                            delivery=delivery, address=address, language=language)
             self.db.update_recipient(rid, **sched.__dict__)
             r = self.reschedule(rid)
@@ -593,15 +604,39 @@ class BackInFrame:
         return sent
 
     # -- buttons -----------------------------------------------------------
-    def poll_controls(self) -> int:
-        """Fetch button presses from ntfy and apply them. Returns commands applied."""
-        recipients = {r.control_topic: r for r in self.db.recipients() if r.delivery == "ntfy"}
-        real_now = int(datetime.now(UTC).timestamp())  # ntfy works in server time
+    def _ntfy_control_recipients(self) -> dict[str, Recipient]:
+        return {r.control_topic: r for r in self.db.recipients() if r.delivery == "ntfy"}
+
+    def _control_since(self, recipients: dict[str, Recipient]) -> str:
         since = self.db.get_state("control_since")
         if since is None:
             # First run: start from the oldest recipient, so nothing pressed since then is lost.
+            real_now = int(datetime.now(UTC).timestamp())  # ntfy works in server time
             created = [int(r.created_at.timestamp()) for r in recipients.values()]
             since = str(min([real_now, *created]))
+        return since
+
+    def handle_control_message(self, msg: dict, recipients: dict[str, Recipient]) -> bool:
+        """One message on a control topic: a tapped button ('more 3f9a0c12') or a typed word.
+        Returns True when it changed something. Safe to call twice for the same message."""
+        now = datetime.now(UTC)
+        if not self.db.claim_control(msg["id"], now):
+            return False
+        r = recipients.get(msg.get("topic"))
+        words = (msg.get("message") or "").split()
+        command = control.parse(words[0]) if len(words) == 2 else control.parse(msg.get("message", ""))
+        if r is None or command is None:
+            return False
+        if len(words) == 2 and not self.db.claim_control(f"ref:{r.id}:{words[1][:16]}", now):
+            log.info("%s: another tap on the same notification, ignored", r.name)
+            return False
+        self.handle_command(r.id, command)
+        return True
+
+    def poll_controls(self) -> int:
+        """Fetch button presses from ntfy and apply them. Returns commands applied."""
+        recipients = self._ntfy_control_recipients()
+        since = self._control_since(recipients)
         if not recipients:
             self.db.set_state("control_since", since)
             return 0
@@ -610,18 +645,39 @@ class BackInFrame:
         newest = int(since)
         for msg in sorted(messages, key=lambda m: m.get("time", 0)):
             newest = max(newest, int(msg.get("time", 0)))
-            if self.db.control_seen(msg["id"]):
-                continue
-            self.db.mark_control(msg["id"], datetime.now(UTC))
-            r = recipients.get(msg.get("topic"))
-            command = control.parse(msg.get("message", ""))
-            if r is None or command is None:
-                continue
-            self.handle_command(r.id, command)
-            applied += 1
+            applied += self.handle_control_message(msg, recipients)
         self.db.set_state("control_since", str(newest))
-        self.db.prune_controls(datetime.now(UTC) - timedelta(days=2))
+        now = datetime.now(UTC)
+        self.db.prune_controls(now - timedelta(days=2), now - timedelta(days=30))
         return applied
+
+    def follow_controls(self, stop: threading.Event) -> None:
+        """Keep a live subscription on the control topics, so a tapped button is handled within a
+        second or two instead of at the next poll. Falls back to polling while it is down."""
+        backoff = 5
+        while not stop.is_set():
+            recipients = self._ntfy_control_recipients()
+            if not recipients:
+                self.controls_live = False
+                stop.wait(15)
+                continue
+            topics = sorted(recipients)
+            since = self._control_since(recipients)
+            try:
+                for msg in self.ntfy.stream(topics, since, stop):
+                    self.controls_live = True
+                    backoff = 5
+                    if msg is not None:
+                        with self._lock:
+                            self.handle_control_message(msg, recipients)
+                        self.db.set_state("control_since", str(max(int(since), int(msg.get("time", 0)))))
+                    if sorted(self._ntfy_control_recipients()) != topics:
+                        break  # a recipient was added or removed: subscribe again
+            except NtfyError as exc:
+                log.info("Live button subscription down, polling instead: %s", exc)
+            self.controls_live = False
+            stop.wait(backoff)
+            backoff = min(backoff * 2, 300)
 
     def poll_channels(self) -> int:
         """Button presses and replies from Telegram and Signal. Returns commands applied."""
@@ -794,10 +850,11 @@ class BackInFrame:
                     last_scan = mono
                 if mono - last_poll >= self.settings.poll_seconds:
                     last_poll = mono
-                    try:
-                        self.poll_controls()
-                    except NtfyError as exc:
-                        log.warning("%s", exc)
+                    if not self.controls_live:
+                        try:
+                            self.poll_controls()
+                        except NtfyError as exc:
+                            log.warning("%s", exc)
                     self.poll_channels()
                 self.tick()
             except Exception:  # keep the loop alive no matter what

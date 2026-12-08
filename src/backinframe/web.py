@@ -30,7 +30,8 @@ def qr_svg(data: str) -> str:
     return img.to_string(encoding="unicode")
 
 
-OPEN_PATHS = {"/healthz", "/admin.js", "/login", "/login/2fa"}
+OPEN_PATHS = {"/healthz", "/admin.js", "/favicon.ico", "/favicon-32.png", "/apple-touch-icon.png",
+              "/login", "/login/2fa"}
 
 
 def safe_next(target: str | None) -> str:
@@ -565,6 +566,21 @@ def create_app(app_service: BackInFrame) -> FastAPI:
     def sync_sources():
         started = app_service.sync_in_background()
         return back("/", msg=i18n.t(lang, "ui_sync_started" if started else "ui_sync_running"))
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return FileResponse(STATIC / "favicon.ico", media_type="image/x-icon",
+                            headers={"Cache-Control": "public, max-age=604800"})
+
+    @app.get("/favicon-32.png")
+    def favicon_png():
+        return FileResponse(STATIC / "favicon-32.png", media_type="image/png",
+                            headers={"Cache-Control": "public, max-age=604800"})
+
+    @app.get("/apple-touch-icon.png")
+    def admin_touch_icon():
+        return FileResponse(STATIC / "apple-touch-icon.png", media_type="image/png",
+                            headers={"Cache-Control": "public, max-age=604800"})
 
     @app.get("/admin.js")
     def admin_script():

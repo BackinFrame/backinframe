@@ -41,10 +41,10 @@ mkdir photos data            # put your photos and videos in ./photos
 docker compose up -d
 ```
 
-Then open `http://<this-machine>:8080` and click **New recipient**.
+Then open `http://<this-machine>:5078` and click **New recipient**.
 
 - **With the web app** (set `BACKINFRAME_APP_URL` to the https address your reverse proxy gives
-  port 8081): send the recipient their personal link. They open it, add it to the home screen on
+  port 5079): send the recipient their personal link. They open it, add it to the home screen on
   an iPhone, and tap **Turn on notifications**.
 - **With ntfy** (no setup needed): the recipient installs the ntfy app. On Android they scan the
   QR code; on an iPhone they tap **+** and enter the topic shown on the page.

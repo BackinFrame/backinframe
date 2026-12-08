@@ -1,5 +1,7 @@
 import io
+import math
 import random
+import re
 from datetime import datetime, timedelta
 
 import pytest
@@ -17,11 +19,13 @@ def photos(media_dir, n=3, folder="Chili"):
         make_image(media_dir / folder / f"IMG_{i}.jpg", taken=datetime(2024, 10, 1 + i, 12))
 
 
-def test_new_topic_is_long_and_valid():
+def test_new_topic_is_short_unambiguous_and_still_secret():
     t = new_topic()
-    assert t.startswith("backinframe-") and len(t) >= 40
-    assert all(c.isalnum() or c in "-_" for c in t)
-    assert new_topic() != t
+    assert re.fullmatch(r"bif(-[23456789abcdefghjkmnpqrstuvwxyz]{4}){5}", t), t
+    assert not set(t[4:]) & set("01ilo")
+    assert len(t) <= 28 and new_topic() != t
+    assert 20 * math.log2(31) > 96  # bits of randomness
+    assert re.fullmatch(r"bif-ctl(-[2-9a-z]{4}){5}", new_topic("bif-ctl"))
 
 
 def test_create_recipient(service, fake_ntfy, clock):

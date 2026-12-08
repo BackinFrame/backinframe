@@ -34,16 +34,19 @@ services:
     restart: unless-stopped
     depends_on: [ntfy]
     ports:
-      - "8080:8080"
+      - "5078:5078"
     read_only: true                # the container only writes to /data and a temporary /tmp
     tmpfs: [/tmp]
     cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]   # only so the entrypoint can hand ./data to PUID:PGID; the app itself runs without any
     security_opt: [no-new-privileges:true]
     volumes:
       - ./photos:/media:ro
       - ./data:/data
     environment:
       TZ: Europe/Amsterdam
+      PUID: "1000"                  # the user that owns ./data; the folders are created for you
+      PGID: "1000"
       BACKINFRAME_LANGUAGE: en
       BACKINFRAME_NTFY_URL: http://ntfy:80                     # internal route
       BACKINFRAME_NTFY_PUBLIC_URL: https://ntfy.example.org    # what phones use

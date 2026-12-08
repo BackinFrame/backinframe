@@ -461,8 +461,21 @@ class Database:
             "INSERT OR IGNORE INTO processed_controls(id, seen_at) VALUES(?, ?)", (msg_id, when.isoformat())
         )
 
-    def prune_controls(self, before: datetime) -> None:
-        self.execute("DELETE FROM processed_controls WHERE seen_at < ?", (before.isoformat(),))
+    def prune_controls(self, before: datetime, notifications_before: datetime | None = None) -> None:
+        """Forget processed ntfy message ids before ``before``; the 'this notification was already
+        used' marks (ids starting with 'ref:') live until ``notifications_before``."""
+        self.execute("DELETE FROM processed_controls WHERE seen_at < ? AND id NOT LIKE 'ref:%'",
+                     (before.isoformat(),))
+        if notifications_before is not None:
+            self.execute("DELETE FROM processed_controls WHERE seen_at < ? AND id LIKE 'ref:%'",
+                         (notifications_before.isoformat(),))
+
+    def claim_control(self, key: str, when: datetime) -> bool:
+        """Mark ``key`` as processed. False when it already was (another thread or an earlier run)."""
+        cur = self.execute(
+            "INSERT OR IGNORE INTO processed_controls(id, seen_at) VALUES(?, ?)", (key, when.isoformat())
+        )
+        return cur.rowcount == 1
 
     # -- web app -----------------------------------------------------------
     def gallery(self, rid: int, limit: int = 60) -> list[sqlite3.Row]:
