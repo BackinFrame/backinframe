@@ -21,6 +21,7 @@ BACKINFRAME_MEDIA_DIR=/tmp/lm/photos BACKINFRAME_DATA_DIR=/tmp/lm/data BACKINFRA
 
 ```bash
 pytest                    # everything that can run here
+pytest -n auto            # the same, spread over all CPU cores (pytest-xdist)
 pytest tests/unit         # fast, no network, no external programs (ffmpeg tests skip without it)
 pytest -m "not ntfy"      # skip the tests that need a real ntfy server
 pytest -rs                # show why tests were skipped

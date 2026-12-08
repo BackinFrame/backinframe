@@ -47,7 +47,7 @@ jobs:
           echo "NTFY_BIN=/tmp/ntfy_${NTFY_VERSION}_linux_amd64/ntfy" >> "$GITHUB_ENV"
       - run: pip install -e ".[test,security]" ruff
       - run: ruff check --select F,E,W,B,I --line-length 120 src tests
-      - run: pytest -q -rs
+      - run: pytest -q -rs -n auto
 
   security:
     # Fails the build on a known vulnerability in a dependency or a new static-analysis finding.
@@ -78,7 +78,6 @@ jobs:
     # OWASP ZAP baseline scan (passive: spider plus header/cookie/error checks) against the
     # running container. Rules marked FAIL in .zap/rules.tsv break the build; warnings are in the
     # report, which is kept as a build artifact.
-    needs: [test]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

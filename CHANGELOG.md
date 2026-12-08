@@ -11,6 +11,8 @@
   the button rule and the container's privileges.
 - CI: fixed runner image (Ubuntu 24.04), a time limit per job, and an apt step that retries
   and stops after 8 minutes instead of hanging.
+- CI is faster: the ZAP scan no longer waits for the tests, and the tests run on all cores
+  (pytest-xdist). A push to main is checked in about 4 minutes.
 
 ## 0.3.0 — 2026-12-08
 
