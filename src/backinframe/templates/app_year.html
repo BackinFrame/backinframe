@@ -7,19 +7,15 @@
 <title>{{ review.title }}</title>
 <link rel="icon" href="{{ base }}/icon.png">
 <style>
-  :root { --bg:#faf7f2; --card:#fff; --ink:#2b2622; --muted:#6b6058; --accent:#b04520; --line:#ece4da; --focus:#3b6fd9; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#1d1a17; --card:#27231f; --ink:#f1ebe4; --muted:#b3a89d; --line:#3a342e; --accent:#f0956b; --focus:#8fb0f2; } }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+{% include "_theme.html" %}
   main { max-width: 760px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 48px; }
-  h1 { font-size: 26px; margin: 8px 0 4px; letter-spacing: -0.3px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
   .muted { color: var(--muted); }
-  a { color: var(--accent); }
-  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-  .gallery { display:grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 16px; }
-  figure { margin:0; background: var(--card); border:1px solid var(--line); border-radius: 12px; overflow:hidden; }
+  .gallery { display:grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-top: 16px; }
+  figure { margin:0; background: var(--card); border:1px solid var(--line); border-radius: 4px; padding: 8px 8px 0;
+           box-shadow: 0 1px 2px rgba(31,45,77,.08), 0 6px 18px rgba(31,45,77,.08); }
   figure img, figure video { display:block; width:100%; aspect-ratio: 1 / 1; object-fit: cover; background: var(--line); }
-  figcaption { padding: 8px 10px; font-size: 13px; }
+  figcaption { padding: 10px 2px; font-size: 13px; }
   figcaption strong { display:block; font-size: 14px; }
   .loved { color: #d1344b; }
 </style>

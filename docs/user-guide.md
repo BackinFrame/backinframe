@@ -54,7 +54,8 @@ You get a welcome message right away. The topic looks like `bif-k7m2-x9pq-r3ta-h
 lowercase letters and digits only, without 0, o, 1, l and i, so it is easy to type over.
 
 Under every photo are **More**, **Less** and **Pause 1 week**. Tap one: a confirmation follows
-within a few seconds. Each photo counts once; tapping its buttons again changes nothing.
+within a few seconds. Per photo your last choice counts: tapping *More* three times is one step,
+and if you change your mind you can still tap *Less* under the same photo.
 
 ## By e-mail
 

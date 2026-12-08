@@ -27,10 +27,11 @@ STATIC = Path(__file__).parent / "static"
 COMMANDS = ("more", "less", "pause", "resume")
 REACTIONS = ("", "heart")  # prepared: '' takes a reaction back. No buttons in the app yet.
 MAX_BODY = 8192
-UPLOAD_CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; "
+UPLOAD_CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; "
               "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 CSP = ("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; "
+       "font-src 'self'; "
        "connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors 'none'")
 # The link is the key: never leak it in a Referer, never let search engines index it.
@@ -38,6 +39,15 @@ HEADERS = {"Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"
            "Content-Security-Policy": CSP, "Cache-Control": "no-store"}
 ICONS = {"icon.png": "icon-192.png", "icon-512.png": "icon-512.png", "icon-maskable.png": "icon-maskable-512.png",
          "apple-touch-icon.png": "apple-touch-icon.png"}
+# Atkinson Hyperlegible Next (SIL OFL 1.1, see static/OFL-atkinson.txt), the typeface of backinframe.com.
+FONTS = {"atkinson": "atkinson-latin.woff2", "atkinson-ext": "atkinson-latin-ext.woff2"}
+
+
+def font_response(name: str) -> FileResponse:
+    file = FONTS.get(name)
+    if file is None:
+        raise HTTPException(404, "Not found")
+    return FileResponse(STATIC / file, media_type="font/woff2", headers={"Cache-Control": "public, max-age=2592000"})
 
 
 @dataclass
@@ -85,8 +95,8 @@ def manifest(base: str) -> dict:
         "start_url": base + "/",
         "scope": base + "/",
         "display": "standalone",
-        "background_color": "#faf7f2",
-        "theme_color": "#b04520",
+        "background_color": "#ffffff",
+        "theme_color": "#1f2d4d",
         "icons": [
             {"src": base + "/icon.png", "sizes": "192x192", "type": "image/png"},
             {"src": base + "/icon-512.png", "sizes": "512x512", "type": "image/png"},
@@ -181,6 +191,11 @@ def router(backend: Backend) -> APIRouter:
         view_or_404(token)
         return secure(FileResponse(STATIC / "app.js", media_type="text/javascript"), **{"Cache-Control": "no-cache"})
 
+    @r.get("/a/{token}/font/{name}.woff2")
+    def app_font(token: str, name: str):
+        view_or_404(token)
+        return secure(font_response(name), **{"Cache-Control": "public, max-age=2592000"})
+
     @r.get("/a/{token}/{name}.png")
     def icon(token: str, name: str):
         view_or_404(token)
@@ -257,6 +272,12 @@ def router(backend: Backend) -> APIRouter:
     def upload_script(token: str):
         upload_info(token)
         return secure(FileResponse(STATIC / "upload.js", media_type="text/javascript"))
+
+    @r.get("/u/{token}/font/{name}.woff2")
+    def upload_font(token: str, name: str):
+        upload_info(token)
+        return secure(font_response(name), **{"Content-Security-Policy": UPLOAD_CSP,
+                                               "Cache-Control": "public, max-age=2592000"})
 
     @r.post("/u/{token}", response_class=HTMLResponse)
     async def upload(request: Request, token: str):

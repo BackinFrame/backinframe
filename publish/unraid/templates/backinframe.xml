@@ -13,10 +13,13 @@
     <WebPage>https://backinframe.com</WebPage>
   </Maintainer>
   <Changes>
+### 0.3.0 (2026-12-08)
+- New look in line with backinframe.com.
+- ntfy buttons: per photo the last tap counts, so you can change your mind.
 ### 0.2.0 (2026-12-08)
 - New default ports 5078 (admin page) and 5079 (web app). Update your port mappings.
 - Folders are created for you; PUID/PGID instead of --user. Container name BackinFrame.
-- ntfy buttons confirm within seconds and count once per photo; shorter, easy-to-read topics.
+- ntfy buttons confirm within seconds; shorter, easy-to-read topics.
 ### 0.1.1 (2026-11-19)
 - Latest Debian security updates in the image; launch video in the README.
 ### 0.1.0 (2026-11-15)

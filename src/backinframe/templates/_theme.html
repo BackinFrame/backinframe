@@ -1,0 +1,17 @@
+{# Shared look of the recipient pages: the typeface and colours of backinframe.com. #}
+  @font-face { font-family:'Atkinson Next'; font-style:normal; font-weight:200 800; font-display:swap; src:url({{ base }}/font/atkinson.woff2) format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:'Atkinson Next'; font-style:normal; font-weight:200 800; font-display:swap; src:url({{ base }}/font/atkinson-ext.woff2) format('woff2');
+    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  :root { --bg:#f3f5f9; --card:#fff; --ink:#1f2d4d; --text:#3c4a68; --muted:#50607e; --line:#d6d9e0; --field:#8a94a8;
+          --accent:#1f2d4d; --on-accent:#fff; --link:#1f2d4d; --blue:#3756c8; --amber:#f5b301; --focus:#3756c8; --ok:#1e7a46; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111a2e; --card:#18233d; --ink:#eef1f7; --text:#d0d7e5; --muted:#a6b1c6; --line:#2f3b5a; --field:#6f7c99;
+          --accent:#f5b301; --on-accent:#1f2d4d; --link:#b3c2ff; --blue:#8fa5ff; --amber:#f5b301; --focus:#f5b301; --ok:#8fd19a; --err:#ff9b8f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 'Atkinson Next', system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  h1, h2, h3, strong { color: var(--ink); }
+  h1 { font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; }
+  h2 { font-weight: 800; letter-spacing: -0.01em; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  .brandmark { width: 34px; height: 34px; flex: 0 0 auto; }

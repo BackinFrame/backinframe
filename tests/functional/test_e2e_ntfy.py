@@ -81,15 +81,23 @@ def test_photo_arrives_on_phone_with_buttons_that_work(ntfy_server, media_dir, t
     confirm = ntfy_server.wait_messages(r.topic, 3)[-1]
     assert confirm["message"] == "Done! From now on: 2 memories per day."
 
-    # tapping again on the same notification changes nothing: one adjustment per photo
+    # "More" again on the same notification changes nothing: one step per photo
     press(photo["actions"][0])
-    press(photo["actions"][2])
     assert svc.poll_controls() == 0
-    assert svc.db.recipient(r.id).per_day == 2 and svc.db.recipient(r.id).paused_until is None
+    assert svc.db.recipient(r.id).per_day == 2
+
+    # changing your mind on the same notification: the last button counts, from before this photo
+    press(photo["actions"][1])
+    assert svc.poll_controls() == 1
+    changed = svc.db.recipient(r.id)
+    assert (changed.per_day, changed.every_days) == (1, 2)
+    press(photo["actions"][0])
+    assert svc.poll_controls() == 1
+    assert (svc.db.recipient(r.id).per_day, svc.db.recipient(r.id).every_days) == (2, 1)
 
     # "Pause" under the next photo -> paused for a week, nothing goes out meanwhile
     assert svc.send_now(r.id).status == "ok"
-    second = ntfy_server.wait_messages(r.topic, 4)[-1]
+    second = [m for m in ntfy_server.wait_messages(r.topic, 6) if m.get("actions")][-1]
     press(second["actions"][2])
     assert svc.poll_controls() == 1
     paused = svc.db.recipient(r.id)

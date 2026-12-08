@@ -164,9 +164,18 @@ def test_english_ui(tmp_path, fake_ntfy, clock):
 
 def test_favicon_and_a_way_back_to_the_start_page(browser):
     page = browser.get("/photos").text
-    assert '<a href="/">Ontvangers</a>' in page  # in the menu on every admin page
+    assert re.search(r'<a href="/"[^>]*>Ontvangers</a>', page)  # in the menu on every admin page
+    assert '<a href="/photos" aria-current="page">' in page
     assert 'rel="icon" href="/favicon.ico"' in page
     for path, kind in (("/favicon.ico", "image/x-icon"), ("/favicon-32.png", "image/png"),
                        ("/apple-touch-icon.png", "image/png")):
         resp = browser.get(path)
         assert resp.status_code == 200 and resp.headers["content-type"] == kind and resp.content
+
+
+def test_admin_pages_bring_their_own_typeface(browser):
+    page = browser.get("/").text
+    assert "url(/fonts/atkinson.woff2)" in page
+    resp = browser.get("/fonts/atkinson.woff2")
+    assert resp.status_code == 200 and resp.headers["content-type"] == "font/woff2"
+    assert browser.get("/fonts/other.woff2").status_code == 404

@@ -124,9 +124,11 @@ Per recipient there are four settings: `per_day`, `every_days`, a time window an
     oldest recipient.
   - Message IDs are remembered for two days, so a tap is never applied twice, even after a
     restart.
-  - **One adjustment per notification:** the first tap on a notification counts; further taps on
-    the same notification (any of its buttons) are ignored for 30 days. Tapping *More* five times
-    in a row therefore never turns 1 photo a day into 6.
+  - **One choice per notification, the last tap counts:** the buttons of one notification share
+    a reference. Every tap is measured from the rhythm *before* that notification, so *More*
+    tapped five times is still one step, and *More* followed by *Less* ends one step below where
+    it started. Tapping the same button again changes nothing. If the rhythm was changed in some
+    other way in between, the tap starts from the current rhythm instead. Kept for 30 days.
 - **Confirmation:** after applying a command, a short text message is sent to the recipient's
   topic.
 - **Subscribing:** the QR code on the recipient page holds an

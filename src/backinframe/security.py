@@ -15,6 +15,7 @@ from starlette.requests import Request
 
 # The admin pages: own scripts and styles only; QR codes are inline SVG.
 ADMIN_CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+             "font-src 'self'; "
              "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
 BASE_HEADERS = {

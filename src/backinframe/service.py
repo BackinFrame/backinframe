@@ -627,11 +627,40 @@ class BackInFrame:
         command = control.parse(words[0]) if len(words) == 2 else control.parse(msg.get("message", ""))
         if r is None or command is None:
             return False
-        if len(words) == 2 and not self.db.claim_control(f"ref:{r.id}:{words[1][:16]}", now):
-            log.info("%s: another tap on the same notification, ignored", r.name)
-            return False
+        if len(words) == 2:
+            return self.tap(r.id, command, words[1][:16])
         self.handle_command(r.id, command)
         return True
+
+    @staticmethod
+    def _rhythm(schedule: Schedule, paused_until: datetime | None) -> str:
+        return json.dumps({**schedule.__dict__, "paused_until": paused_until.isoformat() if paused_until else None},
+                          sort_keys=True)
+
+    @staticmethod
+    def _unrhythm(text: str) -> tuple[Schedule, datetime | None]:
+        data = json.loads(text)
+        paused = data.pop("paused_until")
+        return Schedule(**data), (datetime.fromisoformat(paused) if paused else None)
+
+    def tap(self, rid: int, command: str, ref: str) -> bool:
+        """A button under one ntfy notification. Per notification the last button tapped counts,
+        always measured from the rhythm before that notification: More, More, More is one step up;
+        More and then Less is one step down. Returns True when the rhythm changed."""
+        key = f"{rid}:{ref}"
+        with self._lock:
+            r = self.db.recipient(rid)
+            current = self._rhythm(self.schedule_of(r), r.paused_until)
+            row = self.db.button_tap(key)
+            if row is not None and row["command"] == command:
+                log.info("%s: %s again on the same notification, ignored", r.name, command)
+                return False
+            # Undo this notification's earlier tap, unless something else changed the rhythm since.
+            before = row["before"] if row is not None and row["after"] == current else current
+            r = self.handle_command(rid, command, base=self._unrhythm(before))
+            self.db.save_button_tap(key, command, before, self._rhythm(self.schedule_of(r), r.paused_until),
+                                    datetime.now(UTC))
+            return True
 
     def poll_controls(self) -> int:
         """Fetch button presses from ntfy and apply them. Returns commands applied."""
@@ -722,10 +751,16 @@ class BackInFrame:
         inc.answer(self.last_reply)
         return len(recipients)
 
-    def handle_command(self, rid: int, command: str, notify: bool = True) -> Recipient:
+    def handle_command(self, rid: int, command: str, notify: bool = True,
+                       base: tuple[Schedule, datetime | None] | None = None) -> Recipient:
+        """Apply a command. ``base``: apply it to this rhythm instead of the current one (a second
+        tap under the same notification replaces the first)."""
         with self._lock:
             r = self.db.recipient(rid)
-            outcome = control.apply(command, self.schedule_of(r), r.paused_until, self.now())
+            schedule, paused = base if base is not None else (self.schedule_of(r), r.paused_until)
+            outcome = control.apply(command, schedule, paused, self.now())
+            if base is not None:
+                outcome.changed = (outcome.schedule, outcome.paused_until) != (self.schedule_of(r), r.paused_until)
             if outcome.changed:
                 self.db.update_recipient(rid, paused_until=outcome.paused_until, **outcome.schedule.__dict__)
                 r = self.reschedule(rid)

@@ -31,7 +31,7 @@ def qr_svg(data: str) -> str:
 
 
 OPEN_PATHS = {"/healthz", "/admin.js", "/favicon.ico", "/favicon-32.png", "/apple-touch-icon.png",
-              "/login", "/login/2fa"}
+              "/fonts/atkinson.woff2", "/fonts/atkinson-ext.woff2", "/login", "/login/2fa"}
 
 
 def safe_next(target: str | None) -> str:
@@ -73,6 +73,14 @@ def _int(value: str, field: str) -> int:
         raise ValueError(f"{field}: not a number") from exc
 
 
+def section_of(path: str) -> str:
+    """Which menu item a page belongs to, for aria-current in the menu."""
+    first = path.strip("/").split("/", 1)[0]
+    if first in ("photos", "uploads", "admins", "hearts", "review", "security"):
+        return first
+    return "recipients" if first in ("", "recipients") else ""
+
+
 def create_app(app_service: BackInFrame) -> FastAPI:
     app = FastAPI(title="Back in Frame", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     auth = AdminAuth(app_service.db, app_service.settings.admin_password, app_service.settings.data_dir,
@@ -99,6 +107,7 @@ def create_app(app_service: BackInFrame) -> FastAPI:
             auth=auth,
             logged_in=auth.session(request.cookies.get(adminauth.COOKIE)) == "ok" or bool(ctx.get("codes")),
             others=auth.has_others(),
+            section=section_of(request.url.path),
         )
         return templates.TemplateResponse(request, name, ctx, status_code=status)
 
@@ -566,6 +575,12 @@ def create_app(app_service: BackInFrame) -> FastAPI:
     def sync_sources():
         started = app_service.sync_in_background()
         return back("/", msg=i18n.t(lang, "ui_sync_started" if started else "ui_sync_running"))
+
+    @app.get("/fonts/{name}.woff2")
+    def admin_font(name: str):
+        from .app import font_response
+
+        return font_response(name)
 
     @app.get("/favicon.ico")
     def favicon():

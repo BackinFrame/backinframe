@@ -79,4 +79,5 @@ Found something odd? Open an issue; for security problems see [SECURITY.md](SECU
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The typeface Atkinson Hyperlegible Next is under the
+[SIL Open Font License 1.1](src/backinframe/static/OFL-atkinson.txt).

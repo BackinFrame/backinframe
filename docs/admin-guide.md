@@ -624,7 +624,7 @@ Point your reverse proxy for the admin host name at `oauth2-proxy:4180`. Authent
 | *0 photos* on the admin page | Wrong mount, or the container user cannot read the folder. Check with `docker exec backinframe ls /media` (on Unraid: `BackinFrame`). Set `PUID`/`PGID` to a user that can read the share (Unraid: 99/100). |
 | "No photos found in the folder" when sending | Same as above, or only unsupported formats. |
 | Welcome message arrives, photos never do | Look at *Next* on the admin page; it may simply be outside the time window. Use **Send a photo now** to test. |
-| The buttons do nothing | The phone cannot reach the address in `BACKINFRAME_NTFY_PUBLIC_URL`, or the control topic is blocked by ntfy access control. Taps arrive within seconds; only the first tap on each notification counts. |
+| The buttons do nothing | The phone cannot reach the address in `BACKINFRAME_NTFY_PUBLIC_URL`, or the control topic is blocked by ntfy access control. Taps arrive within seconds; per notification the last button tapped counts, one step from before that photo. |
 | iPhone gets messages only when the app is open | Own server without `NTFY_UPSTREAM_BASE_URL=https://ntfy.sh`. |
 | Videos never arrive | They are larger than the server limit and cannot be compressed under it (too long). See `skipped` in the history. Use your own ntfy server or `BACKINFRAME_SEND_VIDEOS=false`. |
 | `attachment too large` in the logs | The server lowered its limit. Back in Frame halves its own limit and retries at the next send. You can also set `BACKINFRAME_MAX_ATTACHMENT_MB`. |

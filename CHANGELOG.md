@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-08
+
+- New look for the admin page, the web app and the upload page, in line with backinframe.com:
+  the Atkinson Hyperlegible Next typeface (served by Back in Frame itself, no outside requests),
+  navy, blue and amber, the logo, and new app icons. The admin menu shows where you are.
+- ntfy buttons: per notification the last button tapped counts, one step from the rhythm before
+  that photo. Tapping *More* again changes nothing, but *Less* after *More* is possible again.
+
 ## 0.2.0 — 2026-12-08
 
 Upgrading from 0.1.x: the ports inside the container changed. Map host ports to `5078` (admin

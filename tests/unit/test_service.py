@@ -236,3 +236,26 @@ def test_button_pressed_before_first_poll_is_not_lost(service, fake_ntfy):
     fake_ntfy.press(r.control_topic, "more", ago=30)  # pressed well before the next poll
     assert service.poll_controls() == 1
     assert service.db.recipient(r.id).per_day == 2
+
+
+def test_buttons_of_one_notification_count_once_and_the_last_one_wins(service):
+    r = service.create_recipient("Vera", welcome=False)
+    assert service.tap(r.id, "more", "aaaa")
+    for _ in range(5):  # tapping More over and over: still one step
+        assert not service.tap(r.id, "more", "aaaa")
+    assert service.db.recipient(r.id).per_day == 2
+    assert service.tap(r.id, "less", "aaaa")  # changed my mind: one step down from before the photo
+    assert (service.db.recipient(r.id).per_day, service.db.recipient(r.id).every_days) == (1, 2)
+    assert service.tap(r.id, "pause", "aaaa")
+    paused = service.db.recipient(r.id)
+    assert (paused.per_day, paused.every_days) == (1, 1) and paused.paused_until is not None
+    assert service.tap(r.id, "more", "bbbb")  # another photo: its own step, from where we are now
+    assert service.db.recipient(r.id).per_day == 2 and service.db.recipient(r.id).paused_until is None
+
+
+def test_a_late_tap_does_not_undo_changes_made_elsewhere(service):
+    r = service.create_recipient("Vera", welcome=False)
+    service.tap(r.id, "more", "aaaa")                 # 1 -> 2
+    service.update_recipient(r.id, per_day=5)         # the admin sets 5
+    service.tap(r.id, "less", "aaaa")                 # from 5, not from the 1 before the photo
+    assert service.db.recipient(r.id).per_day == 4

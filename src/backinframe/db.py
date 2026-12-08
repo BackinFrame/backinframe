@@ -108,6 +108,13 @@ CREATE TABLE IF NOT EXISTS processed_controls (
     id      TEXT PRIMARY KEY,
     seen_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS button_taps (     -- ntfy: the last button tapped under one notification
+    ref     TEXT PRIMARY KEY,                -- '<recipient id>:<reference of the notification>'
+    command TEXT NOT NULL,
+    before  TEXT NOT NULL,                   -- JSON: rhythm before the first tap on this notification
+    after   TEXT NOT NULL,                   -- JSON: rhythm after the last tap
+    at      TEXT NOT NULL
+);
 """
 
 
@@ -469,6 +476,18 @@ class Database:
         if notifications_before is not None:
             self.execute("DELETE FROM processed_controls WHERE seen_at < ? AND id LIKE 'ref:%'",
                          (notifications_before.isoformat(),))
+            self.execute("DELETE FROM button_taps WHERE at < ?", (notifications_before.isoformat(),))
+
+    def button_tap(self, ref: str) -> sqlite3.Row | None:
+        rows = self.query("SELECT * FROM button_taps WHERE ref = ?", (ref,))
+        return rows[0] if rows else None
+
+    def save_button_tap(self, ref: str, command: str, before: str, after: str, when: datetime) -> None:
+        self.execute(
+            "INSERT INTO button_taps(ref, command, before, after, at) VALUES(?, ?, ?, ?, ?) "
+            "ON CONFLICT(ref) DO UPDATE SET command = excluded.command, after = excluded.after, at = excluded.at",
+            (ref, command, before, after, when.isoformat()),
+        )
 
     def claim_control(self, key: str, when: datetime) -> bool:
         """Mark ``key`` as processed. False when it already was (another thread or an earlier run)."""
