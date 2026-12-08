@@ -87,6 +87,9 @@ def main() -> int:
                  settings.ntfy_url)
     if settings.app_enabled:
         logging.info("Recipient web app on port %s, public address %s", settings.app_port, settings.public_app_url)
+        if not settings.public_app_url.startswith("https://"):
+            logging.warning("The web app address is not https: photos and buttons work, notifications do not. "
+                            "Give port %s an https address to turn them on.", settings.app_port)
 
     async def serve() -> None:
         await asyncio.gather(*(server.serve() for server in servers))

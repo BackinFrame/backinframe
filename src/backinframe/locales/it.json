@@ -335,5 +335,6 @@
  "ui_err_admin_mismatch": "Le due password non coincidono.",
  "ui_err_admin_name": "Inserisci un nome.",
  "ui_err_admin_exists": "Esiste già un amministratore con questo nome.",
- "upload_err_full": "l'album è pieno (limite del piano)"
+ "upload_err_full": "l'album è pieno (limite del piano)",
+ "js_push_needs_https": "Le notifiche funzionano solo con un indirizzo sicuro (https). Qui puoi comunque vedere le foto e usare i pulsanti."
 }

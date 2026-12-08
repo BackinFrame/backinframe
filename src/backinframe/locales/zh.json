@@ -332,5 +332,6 @@
  "ui_err_admin_mismatch": "两次输入的密码不一致。",
  "ui_err_admin_name": "请填写名字。",
  "ui_err_admin_exists": "已有同名管理员。",
- "upload_err_full": "相册已满（套餐上限）"
+ "upload_err_full": "相册已满（套餐上限）",
+ "js_push_needs_https": "通知只能通过安全（https）地址使用。在这里仍然可以查看照片和使用按钮。"
 }

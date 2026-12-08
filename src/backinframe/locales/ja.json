@@ -332,5 +332,6 @@
  "ui_err_admin_mismatch": "2つのパスワードが一致しません。",
  "ui_err_admin_name": "名前を入力してください。",
  "ui_err_admin_exists": "同じ名前の管理者がいます。",
- "upload_err_full": "アルバムがいっぱいです（プランの上限）"
+ "upload_err_full": "アルバムがいっぱいです（プランの上限）",
+ "js_push_needs_https": "通知は安全な（https）アドレスでのみ使えます。ここでも写真を見たりボタンを使ったりはできます。"
 }

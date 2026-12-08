@@ -9,7 +9,8 @@ https://github.com/user-attachments/assets/bef738e6-7a0f-4fef-885f-2b497709dbf3
 You take hundreds of photos (on trips, at parties, of the children growing up) and then hardly
 ever look at them again. Back in Frame sends one
 of them to the people you choose now and then, as a notification with the photo in it. They can
-tap **More**, **Less** or **Pause 1 week** to set their own rhythm.
+tap **More**, **Less** or **Pause 1 week** to set their own rhythm; under each photo their last
+tap counts, so changing your mind is fine.
 
 - **You choose the photos.** Drop them in a folder, or pick albums from **Immich** or a folder in
   **Nextcloud**. Every trip becomes the title of the notification.
@@ -37,21 +38,30 @@ tap **More**, **Less** or **Pause 1 week** to set their own rhythm.
 ```bash
 mkdir backinframe && cd backinframe
 curl -O https://raw.githubusercontent.com/backinframe/backinframe/main/docker-compose.yml
-mkdir photos data            # put your photos and videos in ./photos
-docker compose up -d
+docker compose up -d          # creates ./photos and ./data for you
 ```
 
-Then open `http://<this-machine>:5078` and click **New recipient**.
+Put your photos and videos in `./photos`, open `http://<this-machine>:5078` and click
+**New recipient**.
 
 - **With the web app** (set `BACKINFRAME_APP_URL` to the https address your reverse proxy gives
   port 5079): send the recipient their personal link. They open it, add it to the home screen on
-  an iPhone, and tap **Turn on notifications**.
+  an iPhone, and tap **Turn on notifications**. To try it at home first, `http://<this-machine>:5079`
+  works too: everything except the notifications, which browsers only allow over https.
 - **With ntfy** (no setup needed): the recipient installs the ntfy app. On Android they scan the
   QR code; on an iPhone they tap **+** and enter the topic shown on the page.
 
 **Send a photo now** lets you test it straight away. Full instructions, including Unraid, the web
 app, your own ntfy server and every setting, are in the **[admin guide](docs/admin-guide.md)**.
 Send recipients the **[user guide](docs/user-guide.md)**.
+
+## Updating
+
+- **Docker Compose:** `docker compose pull && docker compose up -d`.
+- **Unraid:** *Apply update* on the Docker tab.
+
+Recipients, links and settings are kept. Changes that need a step from you are at the top of
+that version in the [changelog](CHANGELOG.md); 0.2.0 moved the ports to 5078 and 5079.
 
 ## Requirements
 

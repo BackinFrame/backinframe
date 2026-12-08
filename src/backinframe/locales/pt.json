@@ -335,5 +335,6 @@
  "ui_err_admin_mismatch": "As duas senhas não são iguais.",
  "ui_err_admin_name": "Preencha um nome.",
  "ui_err_admin_exists": "Já existe um administrador com esse nome.",
- "upload_err_full": "o álbum está cheio (limite do plano)"
+ "upload_err_full": "o álbum está cheio (limite do plano)",
+ "js_push_needs_https": "As notificações só funcionam com um endereço seguro (https). Aqui ainda pode ver as fotos e usar os botões."
 }

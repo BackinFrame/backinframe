@@ -241,9 +241,13 @@ def test_app_delivery_needs_an_app_url(tmp_path, media_dir, fake_ntfy, clock):
         service.create_recipient("Opa", delivery="app")
 
 
-@pytest.mark.parametrize(("url", "ok"), [("https://memories.example", True), ("http://localhost:8081", True),
-                                         ("http://192.168.1.10:8081", False), ("memories.example", False)])
-def test_app_url_must_be_https(tmp_path, url, ok):
+@pytest.mark.parametrize(("url", "ok"), [
+    ("https://memories.example", True), ("http://localhost:5079", True),
+    # plain http only on your own network: there the web app works, just without notifications
+    ("http://192.168.1.10:5079", True), ("http://10.0.0.5:5079", True), ("http://tower.local:5079", True),
+    ("http://tower:5079", True), ("http://[fd00::5]:5079", True),
+    ("http://memories.example", False), ("http://8.8.8.8:5079", False), ("memories.example", False)])
+def test_app_url_must_be_https_except_at_home(tmp_path, url, ok):
     make = lambda: Settings(data_dir=tmp_path, app_url=url).validate()  # noqa: E731
     if ok:
         make()

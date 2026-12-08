@@ -13,6 +13,8 @@
     <WebPage>https://backinframe.com</WebPage>
   </Maintainer>
   <Changes>
+### 0.3.1 (2026-12-08)
+- Try the web app at home over http first (no notifications until https). Documentation updated.
 ### 0.3.0 (2026-12-08)
 - New look in line with backinframe.com.
 - ntfy buttons: per photo the last tap counts, so you can change your mind.
@@ -27,13 +29,13 @@
 - Hearts on memories, a hearts overview and a year review in January.
 - Photos from Immich and Nextcloud, optional two-step verification on the admin page.
   </Changes>
-  <Overview>Back in Frame sends a photo or video from a folder of your choice to your phone now and then, as a notification - so the photos you took get seen again. Recipients use the Back in Frame web app (needs an https address, e.g. via your reverse proxy) or the free ntfy app. Photos from "this day, years ago" get priority; each recipient chooses their own rhythm and can tap More / Less / Pause under every photo. Works through the public ntfy.sh without open ports, or with your own ntfy server for full privacy. Mount your photo share read-only on /media.</Overview>
+  <Overview>Back in Frame sends a photo or video from a folder of your choice to your phone now and then, as a notification - so the photos you took get seen again. Recipients use the Back in Frame web app (notifications need an https address, e.g. via your reverse proxy; at home http works for the rest) or the free ntfy app. Photos from "this day, years ago" get priority; each recipient chooses their own rhythm and can tap More / Less / Pause under every photo. Works through the public ntfy.sh without open ports, or with your own ntfy server for full privacy. Mount your photo share read-only on /media.</Overview>
   <Category>MediaApp:Photos Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:5078]/</WebUI>
   <Icon>https://raw.githubusercontent.com/backinframe/unraid-templates/main/icon.png</Icon>
   <Config Name="Admin page" Target="5078" Default="5078" Mode="tcp" Description="Web page to add recipients and change settings." Type="Port" Display="always" Required="true" Mask="false">5078</Config>
   <Config Name="Web app" Target="5079" Default="5079" Mode="tcp" Description="Recipient web app. Only this port goes behind your reverse proxy; the admin page stays at home." Type="Port" Display="always" Required="false" Mask="false">5079</Config>
-  <Config Name="Web app address" Target="BACKINFRAME_APP_URL" Default="" Mode="" Description="The https address of the web app, e.g. https://memories.example.com. Empty = ntfy only." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Web app address" Target="BACKINFRAME_APP_URL" Default="" Mode="" Description="The https address of the web app, e.g. https://memories.example.com. To try it at home first: http://[IP]:5079 (no notifications until https). Empty = ntfy only." Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Photos" Target="/media" Default="/mnt/user/photos/backinframe" Mode="ro" Description="Folder with the photos and videos to send (read-only). Subfolders per trip become the notification title. Created for you if it does not exist." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/photos/backinframe</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/backinframe" Mode="rw" Description="Database. Keep this: it holds the recipients and their topics. Created for you if it does not exist." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/backinframe</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User that owns the data folder and runs Back in Frame. 99 = nobody on Unraid." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>

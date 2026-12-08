@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 — 2026-12-08
+
+- The web app can be tried on your own network over plain http, e.g.
+  `BACKINFRAME_APP_URL=http://192.168.1.10:5079` (private addresses and names like `tower.local`):
+  photos, buttons and hearts work; the page explains that notifications need https, and the log
+  warns at startup. Plain http to an internet address is still refused.
+- Documentation brought up to date with 0.2 and 0.3: no folders to create, PUID/PGID, the new
+  ports, how to update (Compose and Unraid), installing the Unraid template, the short ntfy topics,
+  the button rule and the container's privileges.
+
 ## 0.3.0 — 2026-12-08
 
 - New look for the admin page, the web app and the upload page, in line with backinframe.com:

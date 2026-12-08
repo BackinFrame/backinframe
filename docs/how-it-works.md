@@ -211,7 +211,9 @@ uses the same classes.
 - **No telemetry, no AI.** Back in Frame never contacts anyone but your ntfy server, for the web
   app the push services of the recipients' devices, and the channels you set up yourself. Choosing a photo is
   a plain rule on dates and folders; nothing looks at what is in your photos.
-- **Topics as capabilities:** each topic is `backinframe-` plus 24 random bytes (URL-safe base64).
+- **Topics as capabilities:** each topic is `bif-` plus 20 random characters from a 31-character
+  alphabet without look-alikes (about 99 bits), in groups of four. Topics from before 0.2.0 are
+  `backinframe-` plus 24 random bytes.
   The main topic lets you read the photos; the control topic lets you change the rhythm.
 - **What ntfy sees:** the resized media, the caption and the topic names. On ntfy.sh, attachments
   are deleted when they expire. On your own server, nothing leaves your hardware, apart from the

@@ -345,5 +345,6 @@
  "ui_err_admin_mismatch": "Hasła się różnią.",
  "ui_err_admin_name": "Wpisz nazwę.",
  "ui_err_admin_exists": "Administrator o tej nazwie już istnieje.",
- "upload_err_full": "album jest pełny (limit planu)"
+ "upload_err_full": "album jest pełny (limit planu)",
+ "js_push_needs_https": "Powiadomienia działają tylko pod bezpiecznym adresem (https). Zdjęcia i przyciski działają tu mimo to."
 }

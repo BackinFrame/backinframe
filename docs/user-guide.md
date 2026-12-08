@@ -29,6 +29,9 @@ You get a personal link. Nothing to install from an app store, no account.
    Then open Back in Frame from your home screen. Apple only allows notifications from there.
 3. **Tap Turn on notifications** and allow them.
 
+If the page says notifications need a secure (https) address, the sender is still testing at
+home: the photos and buttons work, notifications follow once the server has an https address.
+
 The app shows everything you received, newest first. Tap a photo to see it larger.
 
 Tap the **heart** under a photo you like. That photo then comes back a bit more often. The person

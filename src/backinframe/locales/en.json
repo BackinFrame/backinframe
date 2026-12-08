@@ -335,5 +335,6 @@
  "ui_err_admin_mismatch": "The two passwords are not the same.",
  "ui_err_admin_name": "Fill in a name.",
  "ui_err_admin_exists": "There is already an admin with that name.",
- "upload_err_full": "the album is full (plan limit)"
+ "upload_err_full": "the album is full (plan limit)",
+ "js_push_needs_https": "Notifications only work over a secure (https) address. You can still see the photos and use the buttons here."
 }

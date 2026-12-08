@@ -335,5 +335,6 @@
  "ui_err_admin_mismatch": "Die beiden Passwörter sind nicht gleich.",
  "ui_err_admin_name": "Gib einen Namen ein.",
  "ui_err_admin_exists": "Es gibt schon einen Admin mit diesem Namen.",
- "upload_err_full": "das Album ist voll (Abo-Limit)"
+ "upload_err_full": "das Album ist voll (Abo-Limit)",
+ "js_push_needs_https": "Benachrichtigungen funktionieren nur über eine sichere (https) Adresse. Fotos ansehen und die Knöpfe nutzen geht hier trotzdem."
 }

@@ -27,11 +27,17 @@ So the photos from that trip finally get looked at again.
 **Install**
 
 1. Install it from Community Applications (search for *Back in Frame*).
-2. Point *Photos* at a share with your photos. It is mounted read-only.
+2. Point *Photos* at a share with your photos. It is mounted read-only. No folder needs to be
+   created first; the appdata folder is set up for *PUID*/*PGID* (99/100).
 3. Open the WebUI (port 5078), add a recipient and scan the QR code or send the link.
 
 The admin page (5078) is for your LAN or VPN. Only the web app port (5079) goes behind your
 reverse proxy, and only if you use the web app. Set *Admin password* if others can reach 5078.
+To try the web app at home first, set *Web app address* to `http://<server-ip>:5079`: everything
+works except notifications, which need https.
+
+Updates: *Apply update* on the Docker tab. Version notes are in the template's *Changes* and the
+changelog on GitHub.
 
 **Asking for help**
 

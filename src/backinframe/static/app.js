@@ -122,6 +122,8 @@
 
   async function refresh() {
     pushBtn.hidden = offBtn.hidden = true;
+    // Opened over plain http on the home network: no push, but the gallery and buttons work.
+    if (!window.isSecureContext) { setStatus(T.push_needs_https); return; }
     if (isIOS && !standalone) {
       installHint.hidden = false;
       const flow = startGuide(iosFlow(ua));

@@ -335,5 +335,6 @@
  "ui_err_admin_mismatch": "De twee wachtwoorden zijn niet gelijk.",
  "ui_err_admin_name": "Vul een naam in.",
  "ui_err_admin_exists": "Er is al een beheerder met die naam.",
- "upload_err_full": "het album zit vol (limiet van het abonnement)"
+ "upload_err_full": "het album zit vol (limiet van het abonnement)",
+ "js_push_needs_https": "Meldingen werken alleen via een beveiligd (https) adres. De foto's bekijken en de knoppen gebruiken kan hier wel."
 }

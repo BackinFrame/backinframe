@@ -32,6 +32,20 @@ def _list(value: str) -> tuple[str, ...]:
     return tuple(p.replace("\\,", ",").strip() for p in parts if p.strip())
 
 
+
+def is_home_network(url: str) -> bool:
+    """http:// is fine for trying the web app at home (no notifications, the rest works), not on
+    the internet, where the secret link would travel unencrypted."""
+    import ipaddress
+
+    host = url.split("://", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0].strip("[]").lower()
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_private or ip.is_loopback or ip.is_link_local
+    except ValueError:
+        return host == "localhost" or "." not in host or host.endswith((".local", ".lan", ".home.arpa", ".internal"))
+
+
 @dataclass(frozen=True)
 class Settings:
     media_dir: Path = Path("/media")
@@ -203,10 +217,10 @@ class Settings:
         if self.max_attachment_mb < 0 or self.video_max_mb <= 0:
             raise ConfigError("attachment limits must be positive")
         if self.app_url:
-            host = self.app_url.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]
-            local = host in {"localhost", "127.0.0.1"}
-            if not (self.app_url.startswith("https://") or (self.app_url.startswith("http://") and local)):
-                raise ConfigError("app_url must be an https:// address (phones only allow push over https)")
+            if not (self.app_url.startswith("https://") or (self.app_url.startswith("http://")
+                                                             and is_home_network(self.app_url))):
+                raise ConfigError("app_url must be an https:// address, or http:// on your own network "
+                                  "(phones only allow notifications over https)")
             if self.app_port == self.web_port:
                 raise ConfigError("app_port must differ from web_port: the admin page stays private")
             if self.vapid_subject and not self.vapid_subject.startswith(("mailto:", "https://")):

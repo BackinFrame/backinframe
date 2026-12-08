@@ -335,5 +335,6 @@
  "ui_err_admin_mismatch": "Les deux mots de passe ne sont pas identiques.",
  "ui_err_admin_name": "Indiquez un nom.",
  "ui_err_admin_exists": "Il existe déjà un administrateur avec ce nom.",
- "upload_err_full": "l'album est plein (limite de l'abonnement)"
+ "upload_err_full": "l'album est plein (limite de l'abonnement)",
+ "js_push_needs_https": "Les notifications ne fonctionnent qu'avec une adresse sécurisée (https). Vous pouvez quand même voir les photos et utiliser les boutons ici."
 }

@@ -26,7 +26,7 @@ and Discord in [section 5](#5-e-mail-telegram-signal-matrix-and-discord).
 |---|---|---|
 | What the recipient installs | nothing: they open a link and, on an iPhone, add it to the home screen | the free ntfy app, then subscribe to a topic |
 | What they see | a notification, plus a gallery of everything they received | a notification with the photo attached |
-| What you need | an https address for port 5079 (reverse proxy or tunnel) | nothing: works through the public ntfy.sh without open ports |
+| What you need | an https address for port 5079 (reverse proxy or tunnel); at home plain http works too, without notifications | nothing: works through the public ntfy.sh without open ports |
 | Where photos pass through | only your server; the push message itself is end-to-end encrypted | briefly stored on ntfy.sh, or your own ntfy server |
 
 Without `BACKINFRAME_APP_URL` the web app is off and every recipient uses ntfy, so you can
@@ -61,7 +61,8 @@ Put your photos in `./photos` and open `http://<host>:5078`. `./data` belongs to
 
 Edit `docker-compose.yml` to set:
 - your time zone (`TZ`);
-- the language (`BACKINFRAME_LANGUAGE`: `en` or `nl`);
+- the language (`BACKINFRAME_LANGUAGE`: `en`, `nl`, `de`, `fr`, `es`, `it`, `pt`, `pl`, `ru`, `zh` or `ja`);
+- `PUID`/`PGID` if `./data` should belong to another user than 1000;
 - the web app address (`BACKINFRAME_APP_URL`, see §4).
 - an admin password (`BACKINFRAME_ADMIN_PASSWORD`).
 
@@ -69,8 +70,15 @@ The photo folder is mounted **read-only**: Back in Frame never changes your file
 
 ## 3. Install on Unraid
 
-Use the template in `publish/unraid/templates/backinframe.xml` (the container is called *BackinFrame*), or add the container by hand
-(*Docker → Add Container*):
+Until Back in Frame is in Community Applications, fetch the template once in the Unraid terminal:
+
+```bash
+wget -O /boot/config/plugins/dockerMan/templates-user/my-BackinFrame.xml \
+  https://raw.githubusercontent.com/BackinFrame/backinframe/main/publish/unraid/templates/backinframe.xml
+```
+
+Then *Docker → Add Container → Template* → **BackinFrame**, fill in the photo share and an admin
+password, and *Apply*. You do not need to create any folder first. Or add the container by hand:
 
 | Field | Value |
 |---|---|
@@ -81,12 +89,12 @@ Use the template in `publish/unraid/templates/backinframe.xml` (the container is
 | Path `/media` | your photo share, e.g. `/mnt/user/photos/backinframe`. Access mode: **Read Only** |
 | Path `/data` | `/mnt/user/appdata/backinframe` |
 | Variable `TZ` | `Europe/Amsterdam` |
-| Variable `BACKINFRAME_LANGUAGE` | `en` or `nl` |
-| Variable `BACKINFRAME_APP_URL` | optional: the https address of the web app (§4) |
+| Variable `BACKINFRAME_LANGUAGE` | `en`, `nl`, `de`, `fr`, `es`, `it`, `pt`, `pl`, `ru`, `zh` or `ja` |
+| Variable `BACKINFRAME_APP_URL` | optional: the https address of the web app, or `http://<server-ip>:5079` to try it at home (§4) |
 | Variable `BACKINFRAME_ADMIN_PASSWORD` | optional |
 | Variables `PUID` / `PGID` | `99` / `100` (nobody:users). Back in Frame creates the appdata folder and gives it to this user; Docker creates a missing photo folder |
 
-The WebUI link opens the admin page.
+The WebUI link opens the admin page. Updates: *Apply update* on the Docker tab.
 
 ## 4. The recipient web app
 
@@ -107,7 +115,9 @@ page is on the home screen).
    A Cloudflare Tunnel or Tailscale Funnel works too. Only port 5079 faces the internet; the
    admin page on 5078 stays on your own network. Port 5079 serves nothing but `/a/<secret>`
    pages and `/healthz`.
-2. **Set `BACKINFRAME_APP_URL=https://memories.example.com`** and restart. New recipients
+2. **Set `BACKINFRAME_APP_URL=https://memories.example.com`** and restart. To try it first on
+   your own network, an address like `http://192.168.1.10:5079` also works: the gallery and the
+   buttons do, notifications don't (browsers only allow them over https). New recipients
    now use the web app; existing ones can be switched on their page under *Delivery*.
 3. **Send the link.** The recipient page shows the personal link and a QR code. The recipient
    opens it and taps *Turn on notifications*. On an iPhone they first tap *Share → Add to Home
@@ -351,8 +361,11 @@ used: the web app, ntfy, or one of the channels in [section 5](#5-e-mail-telegra
 with its *address*:
 
 - **web app link** (`/a/<secret>`): the gallery, the notifications and the buttons.
-- **topic:** with ntfy, the photos arrive here. This is what the phone subscribes to.
-- **control topic:** with ntfy, the buttons post here; Back in Frame reads it.
+- **topic:** with ntfy, the photos arrive here. This is what the phone subscribes to. It looks
+  like `bif-k7m2-x9pq-r3ta-hn8w-v2cd`: lowercase letters and digits without look-alikes (0/o, 1/l/i),
+  easy to type over on an iPhone. Recipients made before 0.2.0 keep their longer topic.
+- **control topic:** with ntfy, the buttons post here; Back in Frame reads it live. Under each
+  photo the last button tapped counts, one step from the rhythm before that photo.
 
 Settings per recipient:
 
@@ -609,7 +622,10 @@ Point your reverse proxy for the admin host name at `oauth2-proxy:4180`. Authent
 
 - **Backup:** back up `/data` (the SQLite file, `vapid_private.pem` and `admin.key`; `cache/` may be skipped).
   Losing it means new topics and links, so recipients would have to sign up again.
-- **Update:** `docker compose pull && docker compose up -d`. The database and all recipients are kept.
+- **Update:** `docker compose pull && docker compose up -d`, or *Apply update* on Unraid. The
+  database and all recipients are kept. Read the top of the version in the changelog first: from
+  0.1.x to 0.2.0 the ports inside the container changed to 5078 and 5079, so the port mappings (on
+  Unraid: remove both port entries and add them again) and your reverse proxy need updating once.
 - **Health:**
   - `GET /healthz` returns `{"status":"ok", ...}` with the number of photos and videos, and needs
     no password;

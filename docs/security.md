@@ -45,7 +45,7 @@ Docker base image, and security updates right away; each one goes through the sa
 | V5.2 / A06 | Decompression bombs (more than 100 megapixels) are skipped, not decoded | `functional/test_security.py` |
 | V1.5 / A08 | XML from Nextcloud is parsed with `defusedxml` (no entity expansion); no `pickle`, `eval`, `shell=True`, `verify=False` or debug mode | `unit/test_security_static.py`, bandit |
 | V13.3 / A04 secrets | No private keys or tokens in the repository (pattern check here, gitleaks over the history in CI) | `unit/test_security_static.py`, CI |
-| V13.2 / V15.2 | Container runs as a normal user; the compose files mount photos read-only and run the container read-only, without capabilities and with `no-new-privileges` | `unit/test_security_static.py`, CI smoke test |
+| V13.2 / V15.2 | Back in Frame runs as `PUID:PGID`, never root: the entrypoint only creates `/data`, hands it to that user and drops every capability first (refuses PUID 0). The compose files mount photos read-only and run the container read-only with `no-new-privileges` and only CHOWN/SETUID/SETGID for that first step | `unit/test_security_static.py`, CI smoke test (checks UID and CapEff of the running app) |
 | V15.2 / A03 supply chain | Dependencies with lower bounds; pip-audit against PyPI/OSV advisories; Trivy on the image | CI |
 | SSRF (V1.3) | Immich/Nextcloud: no redirects followed; push only to the known push services | `unit/test_sources.py`, `unit/test_webpush.py` |
 
