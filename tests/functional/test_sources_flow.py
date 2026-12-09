@@ -85,7 +85,7 @@ def test_unreachable_source_keeps_its_photos_and_shows_the_error(tmp_path, fake_
     assert status["immich"]["ok"] is False and "cannot reach" in status["immich"]["error"]
     assert svc.db.media_counts()["image"] == 2
     with TestClient(create_app(svc)) as client:
-        page = client.get("/").text
+        page = client.get("/photos").text
     assert "Immich and Nextcloud" in page and "cannot reach" in page
     assert IMMICH_KEY not in page and NC_PASSWORD not in page
 
@@ -101,12 +101,12 @@ def test_a_photo_folder_named_like_a_source_is_not_mixed_in(tmp_path, fake_ntfy,
 def test_admin_page_sync_button(tmp_path, fake_ntfy, clock, remotes):
     svc = build(tmp_path, fake_ntfy, clock, remotes)
     with TestClient(create_app(svc)) as client:
-        page = client.get("/").text
+        page = client.get("/photos").text
         assert "not synced yet" in page and "Sync now" in page
         r = client.post("/sources/sync")
         assert "Sync started" in r.text
         svc._sync_thread.join(timeout=10)
-        page = client.get("/").text
+        page = client.get("/photos").text
     assert "1 new, 0 unchanged, 0 removed" in page
     assert svc.db.media_counts()["image"] == 2
 

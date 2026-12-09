@@ -62,9 +62,9 @@ def svc(tmp_path, media_dir, fake_ntfy, clock, services):
 
 
 def test_menu_lists_only_what_is_set_up(svc, settings, fake_ntfy, clock):
-    assert svc.deliveries() == ["ntfy", "email", "telegram", "signal", "matrix", "discord"]
+    assert svc.deliveries() == ["app", "ntfy", "email", "telegram", "signal", "matrix", "discord"]
     plain = BackInFrame(settings, db=Database(":memory:"), ntfy=fake_ntfy.client(), clock=clock)
-    assert plain.deliveries() == ["ntfy", "discord"]  # discord needs nothing on the server
+    assert plain.deliveries() == ["app", "ntfy", "discord"]  # the web app and discord need nothing extra
     with pytest.raises(ValueError, match="not set up"):
         plain.create_recipient("Oma", delivery="telegram", address="123")
 

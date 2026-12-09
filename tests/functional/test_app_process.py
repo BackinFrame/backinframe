@@ -79,7 +79,9 @@ def test_program_end_to_end(app):
     # with the web app on, new recipients get it; switch this one to ntfy for the phone test below
     token = re.search(r"/a/([A-Za-z0-9_-]+)", page.text).group(1)
     assert httpx.get(f"{app_url}/a/{token}/").status_code == 200  # no admin password on the app port
-    assert httpx.get(f"{app_url}/").status_code == 404           # and nothing else there
+    root = httpx.get(f"{app_url}/")                               # the bare address: only a hint
+    assert root.status_code == 200 and "personal link" in root.text and "Vera" not in root.text
+    assert httpx.get(f"{app_url}/a/").status_code == 404 and httpx.get(f"{app_url}/admin").status_code == 404
     rid = re.search(r"/recipients/(\d+)", str(page.url)).group(1)
     form = {"name": "Vera", "per_day": "1", "every_days": "1", "window_start": "09:00", "window_end": "21:00",
             "min_gap_minutes": "60", "enabled": "1", "delivery": "ntfy"}

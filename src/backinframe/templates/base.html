@@ -21,15 +21,30 @@
   body { margin:0; font:16px/1.55 'Atkinson Next', system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
   h1, h2, h3, strong, th { color: var(--ink); }
   .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-  header { display:flex; flex-wrap: wrap; align-items:center; gap:10px 20px; margin: -24px -16px 24px; padding: 14px 16px;
-           background: var(--card); border-bottom: 1px solid var(--line); }
+  /* The bar spans the window; its contents line up with the page below. */
+  .topbar { background: var(--card); border-bottom: 1px solid var(--line); }
+  header { max-width: 760px; margin: 0 auto; padding: 14px 16px 0; }
+  .brandrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .brand { margin:0; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
   .brand a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
   .brand svg { width: 30px; height: 30px; flex: 0 0 auto; }
-  .admin-nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; font-size: 15px; font-weight: 600; }
-  .admin-nav a, .admin-nav .linklike { color: var(--ink); text-decoration: none; padding: 4px 0; border-bottom: 3px solid transparent; }
+  .brandrow .linklike { color: var(--muted); font-size: 15px; }
+  .admin-nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 10px; font-size: 15px; font-weight: 600; }
+  .admin-nav a { color: var(--ink); text-decoration: none; padding: 8px 0 9px; border-bottom: 3px solid transparent; }
   .admin-nav a:hover { border-bottom-color: var(--line); }
   .admin-nav a[aria-current="page"] { border-bottom-color: var(--ink); }
+  fieldset.roles-pick { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px 4px; margin: 4px 0 14px; }
+  fieldset.roles-pick legend { font-weight: 700; color: var(--ink); padding: 0 4px; }
+  .sub-field { margin-left: 28px; }
+  .roles { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin-left: 6px; }
+  .role { font-size: 13px; color: var(--ink); background: color-mix(in srgb, var(--blue) 12%, var(--card)); border-radius: 4px; padding: 1px 7px; }
+  details.card > summary { cursor: pointer; list-style: none; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary h3 { display: inline; margin: 0 8px 0 0; }
+  details.card > summary::after { content: "▾"; float: right; color: var(--muted); }
+  details.card[open] > summary { margin-bottom: 12px; }
+  .sub { margin-top: 18px; }
+  .navgap { height: 14px; }
   .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
   .thumbs figure { margin: 0; }
   .thumbs img, .thumbs .vid { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; background: var(--line); }
@@ -97,18 +112,19 @@
 </head>
 <body>
 <a class="skip" href="#content">{{ _('ui_skip') }}</a>
+<div class="topbar"><header>
+  <div class="brandrow">
+    <h1 class="brand"><a href="/"><svg viewBox="0 0 30 30" aria-hidden="true" focusable="false"><rect x="9" y="3" width="18" height="21" rx="1.5" fill="#fff" stroke="#1f2d4d" stroke-width="1.6" transform="rotate(8 18 13.5)"/><rect x="3" y="6" width="18" height="21" rx="1.5" fill="#fff" stroke="#1f2d4d" stroke-width="1.6" transform="rotate(-6 12 16.5)"/><rect x="5.6" y="8.6" width="12.8" height="11" fill="#3756c8" transform="rotate(-6 12 16.5)"/><path d="M5.9 19.4 L10 14.6 L13 17.4 L15 15.6 L18.2 18.6 L18.2 19.6 L5.9 19.6 Z" fill="#f5b301" transform="rotate(-6 12 16.5)"/><circle cx="16.6" cy="24" r="1.3" fill="#e25c0f" transform="rotate(-6 12 16.5)"/></svg><span>Back in Frame</span></a></h1>
+    {% if auth and auth.enabled and logged_in %}<form method="post" action="/logout" class="inline"><button type="submit" class="linklike">{{ _('ui_logout') }}</button></form>{% endif %}
+  </div>
+  {% if auth and (logged_in or not auth.enabled) %}<nav class="admin-nav" aria-label="{{ _('ui_menu') }}">
+    <a href="/"{% if section == "recipients" %} aria-current="page"{% endif %}>{{ _('ui_people') }}</a>
+    <a href="/photos"{% if section == "photos" %} aria-current="page"{% endif %}>{{ _('ui_photos_nav') }}</a>
+    {% if svc.settings.year_review_enabled %}<a href="/review"{% if section == "review" %} aria-current="page"{% endif %}>{{ _('ui_review') }}</a>{% endif %}
+    <a href="/security"{% if section == "security" %} aria-current="page"{% endif %}>{{ _('ui_security') }}</a>
+  </nav>{% else %}<div class="navgap"></div>{% endif %}
+</header></div>
 <div class="wrap">
-  <header><h1 class="brand"><a href="/"><svg viewBox="0 0 30 30" aria-hidden="true" focusable="false"><rect x="9" y="3" width="18" height="21" rx="1.5" fill="#fff" stroke="#1f2d4d" stroke-width="1.6" transform="rotate(8 18 13.5)"/><rect x="3" y="6" width="18" height="21" rx="1.5" fill="#fff" stroke="#1f2d4d" stroke-width="1.6" transform="rotate(-6 12 16.5)"/><rect x="5.6" y="8.6" width="12.8" height="11" fill="#3756c8" transform="rotate(-6 12 16.5)"/><path d="M5.9 19.4 L10 14.6 L13 17.4 L15 15.6 L18.2 18.6 L18.2 19.6 L5.9 19.6 Z" fill="#f5b301" transform="rotate(-6 12 16.5)"/><circle cx="16.6" cy="24" r="1.3" fill="#e25c0f" transform="rotate(-6 12 16.5)"/></svg><span>Back in Frame</span></a></h1>
-    {% if auth and (logged_in or not auth.enabled) %}<nav class="admin-nav" aria-label="{{ _('ui_menu') }}">
-      <a href="/"{% if section == "recipients" %} aria-current="page"{% endif %}>{{ _('ui_recipients') }}</a>
-      <a href="/photos"{% if section == "photos" %} aria-current="page"{% endif %}>{{ _('ui_photos_nav') }}</a>
-      <a href="/uploads"{% if section == "uploads" %} aria-current="page"{% endif %}>{{ _('ui_uploads') }}</a>
-      <a href="/admins"{% if section == "admins" %} aria-current="page"{% endif %}>{{ _('ui_admins') }}</a>
-      {% if svc.settings.reactions_enabled %}<a href="/hearts"{% if section == "hearts" %} aria-current="page"{% endif %}>{{ _('ui_hearts') }}</a>{% endif %}
-      {% if svc.settings.year_review_enabled %}<a href="/review"{% if section == "review" %} aria-current="page"{% endif %}>{{ _('ui_review') }}</a>{% endif %}
-      <a href="/security"{% if section == "security" %} aria-current="page"{% endif %}>{{ _('ui_security') }}</a>
-      {% if auth.enabled %}<form method="post" action="/logout" class="inline"><button type="submit" class="linklike">{{ _('ui_logout') }}</button></form>{% endif %}</nav>{% endif %}
-  </header>
 <main id="content" tabindex="-1">
   {% if msg %}<div class="flash ok" role="status">{{ msg }}</div>{% endif %}
   {% if err %}<div class="flash err" role="alert">{{ err }}</div>{% endif %}

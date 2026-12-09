@@ -116,20 +116,21 @@ def test_admin_hearts_page_and_thumbnails(svc, clock):
     svc.react(oma, send_id, "heart")
     media_id = svc.db.query("SELECT media_id FROM sends WHERE id = ?", (send_id,))[0]["media_id"]
     with TestClient(create_app(svc)) as admin:
-        page = admin.get("/hearts").text
-        assert "Meest geliefd" in page and f'/thumb/{media_id}"' in page and "Oma" in page
+        assert admin.get("/hearts", follow_redirects=False).headers["location"] == "/photos#hearts"
+        page = admin.get("/photos").text
+        assert 'id="hearts"' in page and "Meest geliefd" in page and f'/thumb/{media_id}"' in page and "Oma" in page
         thumb = admin.get(f"/thumb/{media_id}")
         assert thumb.headers["content-type"] == "image/jpeg"
         img = Image.open(io.BytesIO(thumb.content))
         assert max(img.size) <= 360 and not img.getexif().get_ifd(0x8825)  # small, no location
         assert admin.get("/thumb/999999").status_code == 404
-        assert "Hartjes" in admin.get("/").text  # in the menu
+        assert ">Hartjes<" not in admin.get("/").text  # no menu item of its own any more
 
 
-def test_hearts_page_explains_when_nobody_uses_the_web_app(svc):
+def test_no_hearts_block_when_nobody_uses_the_web_app(svc):
     svc.create_recipient("Vera", delivery="ntfy")
     with TestClient(create_app(svc)) as admin:
-        assert "Nog geen ontvanger gebruikt die" in admin.get("/hearts").text
+        assert 'id="hearts"' not in admin.get("/photos").text
 
 
 def test_hearts_page_and_thumbs_need_the_login(svc):

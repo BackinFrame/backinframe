@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — 2026-12-09
+
+- **People instead of separate lists.** Recipients, upload links and admins are now one list,
+  *People*. Per person you tick what they do: *Receives photos*, *May add photos* (with their own
+  album, named after them by default) and *Admin* (an invitation link appears right away). New
+  people may add photos by default. Upload links and admins from before become people that do
+  not receive photos; nothing is lost.
+- **The web app works without setting anything.** Port 5079 always runs. Without
+  `BACKINFRAME_APP_URL` its links use the address you open the admin page with, e.g.
+  `http://192.168.1.100:5079`. `BACKINFRAME_APP_URL` is only needed for an https address
+  (notifications). The bare address of port 5079 shows a short hint instead of *Not found*.
+- **Add photos from the web app:** a person who may add photos and uses the web app gets an
+  *Add photos* button in it.
+- **A calmer admin page:** the menu is *People*, *Photos*, *Year review* and *Security*, with
+  *Log out* on the right and everything lined up with the page. The collection and the hearts
+  overview moved to *Photos*; the *Upload links*, *Admins* and *Hearts* pages are gone (old
+  addresses lead to the right place).
+
 ## 0.3.1 — 2026-12-08
 
 - The web app can be tried on your own network over plain http, e.g.

@@ -124,8 +124,9 @@ class AdminAuth:
         rows = self.db.query("SELECT name FROM admins WHERE id = ?", (admin_id,))
         return rows[0]["name"] if rows else ""
 
-    def invite(self, name: str, by: int) -> str:
-        """A new admin (or a new link for one who did not finish). Returns the one-time token."""
+    def invite(self, name: str, by: int, recipient_id: int | None = None) -> str:
+        """A new admin (or a new link for one who did not finish). Returns the one-time token.
+        ``recipient_id``: the person on the admin page this admin is."""
         name = " ".join("".join(c for c in name if c.isprintable()).split())[:NAME_MAX]
         if not name:
             raise ValueError("name")
@@ -135,14 +136,15 @@ class AdminAuth:
         if existing and existing[0]["password_hash"]:
             raise ValueError("exists")
         if existing:
-            self.db.execute("UPDATE admins SET invite_hash = ?, invite_expires = ? WHERE id = ?",
-                            (self._hash(token), expires, existing[0]["id"]))
+            self.db.execute("UPDATE admins SET invite_hash = ?, invite_expires = ?, "
+                            "recipient_id = COALESCE(?, recipient_id) WHERE id = ?",
+                            (self._hash(token), expires, recipient_id, existing[0]["id"]))
         else:
             self.db.execute(
-                "INSERT INTO admins(name, password_hash, created_at, created_by, invite_hash, invite_expires) "
-                "VALUES(?, '', ?, ?, ?, ?)",
+                "INSERT INTO admins(name, password_hash, created_at, created_by, invite_hash, invite_expires, "
+                "recipient_id) VALUES(?, '', ?, ?, ?, ?, ?)",
                 (name, self.clock().isoformat(timespec="seconds"), self.name_of(by),
-                 self._hash(token), expires))
+                 self._hash(token), expires, recipient_id))
         return token
 
     def invited(self, token: str) -> Admin | None:
@@ -169,6 +171,11 @@ class AdminAuth:
         check_new_password(password)
         self.db.execute("UPDATE admins SET password_hash = ? WHERE id = ?", (hash_password(password), admin_id))
         self.end_all(admin_id)
+
+    def rename(self, admin_id: int, name: str) -> None:
+        name = " ".join("".join(c for c in name if c.isprintable()).split())[:NAME_MAX]
+        if name and admin_id != MAIN:
+            self.db.execute("UPDATE admins SET name = ? WHERE id = ?", (name, admin_id))
 
     def remove(self, admin_id: int) -> None:
         if admin_id == MAIN:

@@ -13,6 +13,10 @@
     <WebPage>https://backinframe.com</WebPage>
   </Maintainer>
   <Changes>
+### 0.4.0 (2026-12-09)
+- People: one list with ticks for receiving, adding photos and admin.
+- The web app works at home without a web app address; the address is only needed for https (notifications).
+- Calmer admin page.
 ### 0.3.1 (2026-12-08)
 - Try the web app at home over http first (no notifications until https). Documentation updated.
 ### 0.3.0 (2026-12-08)
@@ -35,7 +39,7 @@
   <Icon>https://raw.githubusercontent.com/backinframe/unraid-templates/main/icon.png</Icon>
   <Config Name="Admin page" Target="5078" Default="5078" Mode="tcp" Description="Web page to add recipients and change settings." Type="Port" Display="always" Required="true" Mask="false">5078</Config>
   <Config Name="Web app" Target="5079" Default="5079" Mode="tcp" Description="Recipient web app. Only this port goes behind your reverse proxy; the admin page stays at home." Type="Port" Display="always" Required="false" Mask="false">5079</Config>
-  <Config Name="Web app address" Target="BACKINFRAME_APP_URL" Default="" Mode="" Description="The https address of the web app, e.g. https://memories.example.com. To try it at home first: http://[IP]:5079 (no notifications until https). Empty = ntfy only." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Web app address" Target="BACKINFRAME_APP_URL" Default="" Mode="" Description="Only for notifications: the https address of the web app, e.g. https://memories.example.com. Empty = the web app works at home on the address you open the admin page with." Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Photos" Target="/media" Default="/mnt/user/photos/backinframe" Mode="ro" Description="Folder with the photos and videos to send (read-only). Subfolders per trip become the notification title. Created for you if it does not exist." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/photos/backinframe</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/backinframe" Mode="rw" Description="Database. Keep this: it holds the recipients and their topics. Created for you if it does not exist." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/backinframe</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User that owns the data folder and runs Back in Frame. 99 = nobody on Unraid." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>

@@ -207,6 +207,13 @@ class Database:
         if "admin_id" not in session_columns:
             self._conn.execute("ALTER TABLE admin_sessions ADD COLUMN admin_id INTEGER NOT NULL DEFAULT 0")
 
+        link_columns = {r["name"] for r in self._conn.execute("PRAGMA table_info(upload_links)")}
+        if "recipient_id" not in link_columns:  # 0.4.0: an upload link belongs to a person
+            self._conn.execute("ALTER TABLE upload_links ADD COLUMN recipient_id INTEGER")
+        admin_columns = {r["name"] for r in self._conn.execute("PRAGMA table_info(admins)")}
+        if "recipient_id" not in admin_columns:  # 0.4.0: an admin is a person too
+            self._conn.execute("ALTER TABLE admins ADD COLUMN recipient_id INTEGER")
+
         columns = {r["name"] for r in self._conn.execute("PRAGMA table_info(recipients)")}
         if "app_token" not in columns:
             self._conn.execute("ALTER TABLE recipients ADD COLUMN app_token TEXT")
@@ -315,10 +322,24 @@ class Database:
         rows = self.query("SELECT * FROM upload_links WHERE token = ? AND revoked_at IS NULL", (token,))
         return rows[0] if rows else None
 
-    def add_upload_link(self, token: str, album: str, name: str, now: datetime) -> int:
-        cur = self.execute("INSERT INTO upload_links(token, album, name, created_at) VALUES(?, ?, ?, ?)",
-                           (token, album, name, now.isoformat(timespec="seconds")))
+    def add_upload_link(self, token: str, album: str, name: str, now: datetime,
+                        recipient_id: int | None = None) -> int:
+        cur = self.execute(
+            "INSERT INTO upload_links(token, album, name, created_at, recipient_id) VALUES(?, ?, ?, ?, ?)",
+            (token, album, name, now.isoformat(timespec="seconds"), recipient_id))
         return int(cur.lastrowid)
+
+    def person_upload_link(self, recipient_id: int) -> sqlite3.Row | None:
+        rows = self.query("SELECT * FROM upload_links WHERE recipient_id = ? AND revoked_at IS NULL "
+                          "ORDER BY id DESC LIMIT 1", (recipient_id,))
+        return rows[0] if rows else None
+
+    def update_upload_link(self, link_id: int, album: str, name: str) -> None:
+        self.execute("UPDATE upload_links SET album = ?, name = ? WHERE id = ?", (album, name, link_id))
+
+    def person_admin(self, recipient_id: int) -> sqlite3.Row | None:
+        rows = self.query("SELECT * FROM admins WHERE recipient_id = ?", (recipient_id,))
+        return rows[0] if rows else None
 
     def revoke_upload_link(self, link_id: int, now: datetime) -> None:
         self.execute("UPDATE upload_links SET revoked_at = ? WHERE id = ?",

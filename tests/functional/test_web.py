@@ -32,7 +32,7 @@ def test_home_page_shows_collection(browser, service, media_dir):
     assert resp.status_code == 200
     assert "Scan klaar: 2 nieuw" in resp.text
     assert "<strong>2</strong> foto&#39;s" in resp.text or "<strong>2</strong> foto's" in resp.text
-    assert "Nog geen ontvangers" in resp.text
+    assert "Nog geen ontvangers" in browser.get("/").text
 
 
 def test_full_recipient_flow(browser, service, fake_ntfy, media_dir):
@@ -40,7 +40,7 @@ def test_full_recipient_flow(browser, service, fake_ntfy, media_dir):
     browser.post("/rescan")
 
     # add a recipient -> lands on their page with a QR code and the topic
-    resp = browser.post("/recipients", data={"name": "Oma Riet"})
+    resp = browser.post("/recipients", data={"name": "Oma Riet", "delivery": "ntfy"})
     assert resp.status_code == 200
     rid = rid_from(resp.url)
     r = service.db.recipient(rid)
@@ -164,7 +164,7 @@ def test_english_ui(tmp_path, fake_ntfy, clock):
 
 def test_favicon_and_a_way_back_to_the_start_page(browser):
     page = browser.get("/photos").text
-    assert re.search(r'<a href="/"[^>]*>Ontvangers</a>', page)  # in the menu on every admin page
+    assert re.search(r'<a href="/"[^>]*>Personen</a>', page)  # in the menu on every admin page
     assert '<a href="/photos" aria-current="page">' in page
     assert 'rel="icon" href="/favicon.ico"' in page
     for path, kind in (("/favicon.ico", "image/x-icon"), ("/favicon-32.png", "image/png"),

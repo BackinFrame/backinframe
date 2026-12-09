@@ -2,13 +2,23 @@
 {% block content %}
 <p><a href="/">← {{ _('ui_back') }}</a></p>
 
+{% if invite_link %}
+<section class="card" role="status">
+  <h2>{{ _('ui_admin_invite_ready', name=r.name) }}</h2>
+  <p>{{ _('ui_admin_invite_send') }}</p>
+  <p><a href="{{ invite_link }}">{{ invite_link }}</a></p>
+  <div class="qr" role="img" aria-label="QR code">{{ invite_qr|safe }}</div>{# security: reviewed - SVG made by qrcode from our own link #}
+</section>
+{% endif %}
+
 <section class="card">
-  <h2>{{ r.name }} <span class="muted">· {{ freq }}</span></h2>
+  <h2>{{ r.name }}{% if r.enabled %} <span class="muted">· {{ freq }}</span>{% endif %}</h2>
   <p class="muted">
-    {% if not r.enabled %}{{ _('ui_disabled') }}
+    {% if not r.enabled %}{{ _('ui_person_not_receiving') }}
     {% elif r.paused_until and r.paused_until > svc.now() %}{{ _('ui_paused_until') }} {{ fmt(r.paused_until) }}
     {% else %}{{ _('ui_next') }}: {{ fmt(r.next_send_at) }}{% endif %}
   </p>
+  {% if r.enabled %}
   <div class="row">
     <form class="inline" method="post" action="/recipients/{{ r.id }}/send"><button class="primary" type="submit">{{ _('ui_send_now') }}</button></form>
     {% if r.paused_until and r.paused_until > svc.now() %}
@@ -17,14 +27,18 @@
     <form class="inline" method="post" action="/recipients/{{ r.id }}/command/pause"><button type="submit">{{ _('ui_pause') }}</button></form>
     {% endif %}
   </div>
+  {% endif %}
 </section>
 
-{% if r.delivery == 'app' %}
+{% if not r.enabled %}
+{% elif r.delivery == 'app' %}
 <section class="card">
   <h2>{{ _('ui_delivery_app') }}</h2>
   <p>{{ _('ui_app_link') }}</p>
+  {% if app_link %}
   <p><code id="app-link">{{ app_link }}</code></p>
   <div class="qr" role="img" aria-label="QR code">{{ app_qr|safe }}</div>{# security: reviewed - SVG made by qrcode from our own link #}
+  {% else %}<p class="err-text">{{ _('ui_app_no_address') }}</p>{% endif %}
   <p class="muted">{{ _('ui_devices', n=devices) }}</p>
 </section>
 {% elif channel %}
@@ -56,16 +70,52 @@
 </section>
 {% endif %}
 
+{% if upload %}
+<section class="card">
+  <h2>{{ _('ui_person_uploads_h') }}</h2>
+  <p class="muted">{{ _('ui_person_uploads_intro', album=upload.album) }}</p>
+  {% if r.enabled and r.delivery == 'app' %}<p>{{ _('ui_person_uploads_app') }}</p>{% endif %}
+  {% if upload_url %}
+  <p><a href="{{ upload_url }}">{{ upload_url }}</a></p>
+  <div class="qr" role="img" aria-label="QR code">{{ upload_qr|safe }}</div>{# security: reviewed - SVG made by qrcode from our own link #}
+  {% else %}<p class="err-text">{{ _('ui_app_no_address') }}</p>{% endif %}
+  <p class="muted">{{ _('ui_uploads_count', n=upload.files) }}</p>
+</section>
+{% endif %}
+
+{% if admin %}
+<section class="card">
+  <h2>{{ _('ui_role_admin') }}</h2>
+  {% if admin_active %}<p>{{ _('ui_person_admin_active') }}{% if is_me %} · {{ _('ui_admin_you') }}{% endif %}</p>
+  {% else %}
+  <p>{{ _('ui_person_admin_pending') }}</p>
+  <form method="post" action="/recipients/{{ r.id }}/invite"><button type="submit">{{ _('ui_person_admin_new_link') }}</button></form>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="card">
   <h2>{{ _('ui_settings') }}</h2>
   <form method="post" action="/recipients/{{ r.id }}">
     <label>{{ _('ui_name') }} <input type="text" name="name" value="{{ r.name }}" required maxlength="80"></label>
+    <input type="hidden" name="roles" value="1">
+    <fieldset class="roles-pick">
+      <legend>{{ _('ui_person_roles') }}</legend>
+      <label><input type="checkbox" name="enabled" value="1" {% if r.enabled %}checked{% endif %}> {{ _('ui_role_receives') }}</label>
+      <label><input type="checkbox" name="uploads_on" value="1" {% if upload %}checked{% endif %}> {{ _('ui_role_uploads') }}</label>
+      <label class="sub-field">{{ _('ui_uploads_album') }}
+        <input type="text" name="upload_album" value="{{ upload_album }}" list="albums" maxlength="80"></label>
+      <datalist id="albums">{% for a in albums %}<option value="{{ a }}">{% endfor %}</datalist>
+      {% if auth.enabled %}
+      <label><input type="checkbox" name="admin_on" value="1" {% if admin %}checked{% endif %}> {{ _('ui_role_admin') }}</label>
+      {% else %}<p class="muted">{{ _('ui_admins_no_password') }}</p>{% endif %}
+    </fieldset>
+    <h3>{{ _('ui_person_rhythm') }}</h3>
     <label>{{ _('ui_per_day') }} <input type="number" name="per_day" min="1" max="24" value="{{ r.per_day }}"></label>
     <label>{{ _('ui_every_days') }} <input type="number" name="every_days" min="1" max="60" value="{{ r.every_days }}"></label>
     <label>{{ _('ui_window') }} <input type="time" name="window_start" value="{{ r.window_start }}">
       {{ _('ui_and') }} <input type="time" name="window_end" value="{{ r.window_end }}"></label>
     <label>{{ _('ui_min_gap') }} <input type="number" name="min_gap_minutes" min="0" max="1440" value="{{ r.min_gap_minutes }}"></label>
-    <label><input type="checkbox" name="enabled" value="1" {% if r.enabled %}checked{% endif %}> {{ _('ui_enabled') }}</label>
     {% if svc.settings.year_review_enabled %}<label><input type="checkbox" name="year_review" value="1" {% if r.year_review %}checked{% endif %}> {{ _('ui_year_review_on') }}</label>{% endif %}
     <label>{{ _('ui_delivery') }}
       <select name="delivery">
@@ -75,7 +125,6 @@
     </label>
     <label>{{ _('ui_address') }} <input type="text" name="address" value="{{ r.address }}" maxlength="300" autocomplete="off">
       <span class="muted">{{ _('ui_address_note') }}</span></label>
-    {% if not app_enabled %}<p class="muted">{{ _('ui_app_off') }}</p>{% endif %}
     <label>{{ _('ui_language') }}
       <select name="language">
         <option value="" {% if not r.language %}selected{% endif %}>{{ _('ui_language_default', name=languages[lang]) }}</option>

@@ -41,13 +41,12 @@ curl -O https://raw.githubusercontent.com/backinframe/backinframe/main/docker-co
 docker compose up -d          # creates ./photos and ./data for you
 ```
 
-Put your photos and videos in `./photos`, open `http://<this-machine>:5078` and click
-**New recipient**.
+Put your photos and videos in `./photos`, open `http://<this-machine>:5078` and add a person on
+**People**. Per person you tick what they do: receive photos, add photos, be an admin.
 
-- **With the web app** (set `BACKINFRAME_APP_URL` to the https address your reverse proxy gives
-  port 5079): send the recipient their personal link. They open it, add it to the home screen on
-  an iPhone, and tap **Turn on notifications**. To try it at home first, `http://<this-machine>:5079`
-  works too: everything except the notifications, which browsers only allow over https.
+- **With the web app:** send them their personal link. At home it works straight away; for
+  notifications, give port 5079 an https address (`BACKINFRAME_APP_URL`, via your reverse proxy).
+  They open the link, add it to the home screen on an iPhone, and tap **Turn on notifications**.
 - **With ntfy** (no setup needed): the recipient installs the ntfy app. On Android they scan the
   QR code; on an iPhone they tap **+** and enter the topic shown on the page.
 

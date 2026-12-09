@@ -18,6 +18,8 @@
   h1 { margin:0; font-size: 22px; }
   h2 { font-size: 19px; margin: 0 0 8px; }
   .muted { color: var(--muted); font-size: 14px; }
+  a.btn { display:inline-block; font-weight:700; padding: 11px 18px; border-radius: 6px; text-decoration:none; }
+  a.btn.primary { background: var(--accent); color: var(--on-accent); }
   .card { background: var(--card); border:1px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 14px; }
   button { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 18px; border-radius: 6px; border:1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor:pointer; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -87,6 +89,14 @@
     </div>
     <p id="reply" class="muted" role="status"></p>
   </section>
+
+  {% if upload_path %}
+  <section class="card" aria-labelledby="add-title">
+    <h2 id="add-title">{{ _('app_add_photos') }}</h2>
+    <p>{{ _('app_add_photos_text') }}</p>
+    <p><a class="btn primary" href="{{ upload_path }}">{{ _('app_add_photos') }}</a></p>
+  </section>
+  {% endif %}
 
   <section aria-labelledby="gallery-title">
     <h2 id="gallery-title">{{ _('app_received') }}</h2>

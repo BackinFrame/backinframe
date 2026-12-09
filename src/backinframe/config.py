@@ -108,7 +108,9 @@ class Settings:
 
     @property
     def app_enabled(self) -> bool:
-        return bool(self.app_url)
+        """The web app always runs (on app_port). Without app_url its links use the address the
+        admin page is opened with; app_url is needed for an https address (notifications)."""
+        return self.app_port > 0
 
     @property
     def public_app_url(self) -> str:
@@ -216,13 +218,13 @@ class Settings:
             raise ConfigError("upload_max_mb must be positive")
         if self.max_attachment_mb < 0 or self.video_max_mb <= 0:
             raise ConfigError("attachment limits must be positive")
+        if self.app_enabled and self.app_port == self.web_port:
+            raise ConfigError("app_port must differ from web_port: the admin page stays private")
         if self.app_url:
             if not (self.app_url.startswith("https://") or (self.app_url.startswith("http://")
                                                              and is_home_network(self.app_url))):
                 raise ConfigError("app_url must be an https:// address, or http:// on your own network "
                                   "(phones only allow notifications over https)")
-            if self.app_port == self.web_port:
-                raise ConfigError("app_port must differ from web_port: the admin page stays private")
             if self.vapid_subject and not self.vapid_subject.startswith(("mailto:", "https://")):
                 raise ConfigError("vapid_subject must start with mailto: or https://")
         return self

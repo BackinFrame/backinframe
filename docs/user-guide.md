@@ -110,9 +110,10 @@ ntfy and Telegram) or, on Signal and Telegram, by replying with the word:
 - **Want to stop?** Web app: tap *Turn off on this device*, or remove it from your home screen.
   ntfy: unsubscribe from the topic. Or ask the person who set it up to remove you.
 
-## Got an upload link?
+## Adding your own photos
 
-Someone who sends memories can give you a link to add your own photos to one of their albums: the
+Using the web app? Then you may see an **Add photos** button in it. Otherwise the person who
+sends the memories can give you a link to add your own photos to one of their albums: the
 grandchildren from your side of the family, your pictures of that weekend. Open the link on your
 phone, choose photos or videos, and tap *Add*. You can only add: you cannot see or delete anything
 there. Your name is shown as "from …" with your photos.

@@ -6,6 +6,7 @@ import json
 import logging
 import random
 import secrets
+import sqlite3
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -150,11 +151,27 @@ class BackInFrame:
             self._vapid = webpush.Vapid.load_or_create(self.settings.vapid_path, self.settings.push_subject)
         return self._vapid
 
+    def app_base(self) -> str:
+        """Where people reach the web app: BACKINFRAME_APP_URL, or else the home address derived from
+        how the admin page was last opened (http://<that host>:<app port>). Empty when unknown."""
+        return self.settings.public_app_url or (self.db.get_state("lan_app_url") or "")
+
+    def remember_home_address(self, host: str) -> None:
+        """Called by the admin page: without an app_url, links use this host on the app port."""
+        from .config import is_home_network
+
+        if self.settings.app_url or not host:
+            return
+        url = f"http://{'[' + host + ']' if ':' in host else host}:{self.settings.app_port}"
+        if is_home_network(url) and self.db.get_state("lan_app_url") != url:
+            self.db.set_state("lan_app_url", url)
+
     def app_link(self, r: Recipient) -> str:
-        return f"{self.settings.public_app_url}/a/{r.app_token}"
+        base = self.app_base()
+        return f"{base}/a/{r.app_token}" if base else ""
 
     def default_delivery(self) -> str:
-        return "app" if self.settings.app_enabled else "ntfy"
+        return "app" if self.settings.app_enabled and self.app_base() else "ntfy"
 
     def subscribe_push(self, r: Recipient, data: dict) -> None:
         sub = webpush.Subscription.from_json(data, getattr(self, "push_hosts_for_tests", None))
@@ -283,7 +300,8 @@ class BackInFrame:
         return token
 
     def upload_link_url(self, token: str) -> str:
-        return f"{self.settings.app_url.rstrip('/')}/u/{token}" if self.settings.app_url else ""
+        base = self.app_base()
+        return f"{base}/u/{token}" if base else ""
 
     def upload_files(self, token: str, files) -> tuple[int, list[tuple[str, str]]]:
         """``files``: (filename, stream). Returns how many were added and (filename, reason) for the rest."""
@@ -441,13 +459,59 @@ class BackInFrame:
         with self._lock:
             self.db.update_recipient(rid, **fields)
             updated = self.reschedule(rid)
+        if "name" in fields and updated.name != r.name:
+            link = self.db.person_upload_link(rid)
+            if link is not None:  # their uploads say "from <new name>" from now on
+                self.db.update_upload_link(link["id"], link["album"], updated.name)
         moved = (updated.delivery, updated.address) != (r.delivery, r.address)
-        if moved and updated.delivery != "app":
+        if moved and updated.delivery != "app" and updated.enabled:
             self._welcome(updated)  # a new place to receive: greet them there
         return updated
 
     def delete_recipient(self, rid: int) -> None:
+        """Remove a person: their upload link stops working (their photos stay)."""
+        link = self.db.person_upload_link(rid)
+        if link is not None:
+            self.db.revoke_upload_link(link["id"], self.now())
         self.db.delete_recipient(rid)
+
+    # -- people: receiving, adding photos, being an admin -------------------------------------
+    def set_uploads(self, rid: int, on: bool, album: str = "") -> sqlite3.Row | None:
+        """Allow (or stop) a person adding photos, to ``album`` (default: their name). Returns the
+        active upload link."""
+        r = self.db.recipient(rid)
+        link = self.db.person_upload_link(rid)
+        if not on:
+            if link is not None:
+                self.db.revoke_upload_link(link["id"], self.now())
+            return None
+        folder = uploads.album_folder(album.strip() or (link["album"] if link else "") or r.name)
+        if link is None:
+            self.db.add_upload_link(secrets.token_urlsafe(24), folder, r.name, self.now(), recipient_id=rid)
+        elif link["album"] != folder or link["name"] != r.name:
+            self.db.update_upload_link(link["id"], folder, r.name)
+        return self.db.person_upload_link(rid)
+
+    def adopt_loose_people(self) -> None:
+        """Upload links and admins from before 0.4.0 become people: a person who does not receive
+        photos (yet), with that link or admin account."""
+        by_name = {r.name.casefold(): r for r in self.db.recipients()}
+        for link in self.db.query("SELECT * FROM upload_links WHERE recipient_id IS NULL AND revoked_at IS NULL"):
+            r = by_name.get(link["name"].casefold())
+            if r is None or self.db.person_upload_link(r.id) is not None:
+                r = self._quiet_person(link["name"])
+                by_name[r.name.casefold()] = r
+            self.db.execute("UPDATE upload_links SET recipient_id = ? WHERE id = ?", (r.id, link["id"]))
+        for admin in self.db.query("SELECT * FROM admins WHERE recipient_id IS NULL"):
+            r = by_name.get(admin["name"].casefold())
+            if r is None or self.db.person_admin(r.id) is not None:
+                r = self._quiet_person(admin["name"])
+                by_name[r.name.casefold()] = r
+            self.db.execute("UPDATE admins SET recipient_id = ? WHERE id = ?", (r.id, admin["id"]))
+
+    def _quiet_person(self, name: str) -> Recipient:
+        r = self.create_recipient(name, welcome=False, delivery="ntfy")
+        return self.update_recipient(r.id, enabled=False)
 
     def reschedule(self, rid: int, after: datetime | None = None) -> Recipient:
         r = self.db.recipient(rid)

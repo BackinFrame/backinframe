@@ -85,11 +85,14 @@ def main() -> int:
     signal.signal(signal.SIGINT, shutdown)
     logging.info("Back in Frame admin on http://%s:%s (ntfy: %s)", settings.web_host, settings.web_port,
                  settings.ntfy_url)
-    if settings.app_enabled:
+    if settings.app_enabled and settings.app_url:
         logging.info("Recipient web app on port %s, public address %s", settings.app_port, settings.public_app_url)
         if not settings.public_app_url.startswith("https://"):
             logging.warning("The web app address is not https: photos and buttons work, notifications do not. "
                             "Give port %s an https address to turn them on.", settings.app_port)
+    elif settings.app_enabled:
+        logging.info("Recipient web app on port %s; its links use the address you open the admin page with. "
+                     "Notifications need an https address in BACKINFRAME_APP_URL.", settings.app_port)
 
     async def serve() -> None:
         await asyncio.gather(*(server.serve() for server in servers))

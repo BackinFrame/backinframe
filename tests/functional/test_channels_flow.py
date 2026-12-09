@@ -80,7 +80,7 @@ def test_admin_offers_every_configured_channel(setup):
     svc, admin, services, inbox = setup
     page = admin.get("/").text
     for value in ("app", "ntfy", "email", "telegram", "signal", "matrix", "discord"):
-        assert f'<option value="{value}">' in page
+        assert re.search(f'<option value="{value}"( selected)?>', page)
     for code, name in (("ja", "日本語"), ("pl", "Polski"), ("it", "Italiano")):
         assert f'<option value="{code}" lang="{code}">{name}</option>' in page
 

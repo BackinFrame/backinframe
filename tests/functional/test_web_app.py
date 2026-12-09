@@ -233,12 +233,27 @@ def test_switching_a_recipient_to_ntfy_closes_the_app(admin, phone, svc, oma):
     assert phone.get(f"/a/{oma.app_token}/").status_code == 404
 
 
-def test_app_delivery_needs_an_app_url(tmp_path, media_dir, fake_ntfy, clock):
+def test_the_web_app_works_at_home_without_an_app_url(tmp_path, media_dir, fake_ntfy, clock):
     settings = Settings(media_dir=media_dir, data_dir=tmp_path / "d", ntfy_url="https://ntfy.test").validate()
     service = BackInFrame(settings, db=Database(":memory:"), ntfy=fake_ntfy.client(), clock=clock)
+    # no address known yet: ntfy stays the default and links are empty
     assert service.create_recipient("Oma", welcome=False).delivery == "ntfy"
-    with pytest.raises(ValueError):
-        service.create_recipient("Opa", delivery="app")
+    opa = service.create_recipient("Opa", delivery="app", welcome=False)
+    assert service.app_link(opa) == ""
+    # opening the admin page as http://192.168.1.100:5078 gives the web app its home address
+    service.remember_home_address("192.168.1.100")
+    assert service.app_link(opa) == f"http://192.168.1.100:5079/a/{opa.app_token}"
+    assert service.create_recipient("Vera", welcome=False).delivery == "app"
+    service.remember_home_address("admin.example.com")  # not a home address: ignored
+    assert service.app_base() == "http://192.168.1.100:5079"
+
+
+def test_app_url_wins_over_the_home_address(tmp_path, media_dir, fake_ntfy, clock):
+    settings = Settings(media_dir=media_dir, data_dir=tmp_path / "d", ntfy_url="https://ntfy.test",
+                        app_url="https://photos.example.org").validate()
+    service = BackInFrame(settings, db=Database(":memory:"), ntfy=fake_ntfy.client(), clock=clock)
+    service.remember_home_address("192.168.1.100")
+    assert service.app_base() == "https://photos.example.org"
 
 
 @pytest.mark.parametrize(("url", "ok"), [

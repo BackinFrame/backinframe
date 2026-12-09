@@ -53,13 +53,14 @@ def test_admin_pages(svc):
     mail_r = svc.create_recipient("Vera", delivery="email", address="vera@example.org")
     svc.send_now(app_r.id)
     with TestClient(create_app(svc), base_url=ADMIN) as client:
-        client.post("/uploads", data={"album": "Kleinkinderen", "name": "Anna"})
-        failures = audit(client, ADMIN, ["/", "/hearts", "/review", "/photos", "/photos/1", f"/recipients/{app_r.id}",
-                                         f"/recipients/{ntfy_r.id}", f"/recipients/{mail_r.id}", "/uploads",
-                                         "/admins"])
+        client.post("/recipients", data={"name": "Anna", "delivery": "ntfy", "roles": "1", "uploads_on": "1"})
+        anna = next(r for r in svc.db.recipients() if r.name == "Anna")
+        failures = audit(client, ADMIN, ["/", "/review", "/photos", "/photos/1", f"/recipients/{app_r.id}",
+                                         f"/recipients/{ntfy_r.id}", f"/recipients/{mail_r.id}",
+                                         f"/recipients/{anna.id}"])
     token = svc.db.upload_links()[0]["token"]
     with TestClient(create_recipient_app(svc), base_url=APP) as phone:
-        failures.update(audit(phone, APP, [f"/u/{token}"]))
+        failures.update(audit(phone, APP, [f"/u/{token}", "/"]))
     assert_accessible(failures)
 
 
@@ -79,9 +80,10 @@ def test_login_and_security_pages(svc, tmp_path):
     with TestClient(create_app(s), base_url=ADMIN) as client:
         failures = audit(client, ADMIN, ["/login"])
         client.post("/login", data={"password": "a long admin password"})
-        failures.update(audit(client, ADMIN, ["/security", "/security/2fa", "/admins"]))
-        page = client.post("/admins", data={"name": "Anna"}).text
-        invite = re.search(r"(/invite/[\w-]+)", page).group(1)
+        failures.update(audit(client, ADMIN, ["/security", "/security/2fa"]))
+        page = client.post("/recipients", data={"name": "Anna", "delivery": "ntfy", "roles": "1", "admin_on": "1"})
+        invite = re.search(r"(/invite/[\w-]+)", page.text).group(1)
+        failures.update(audit(client, ADMIN, [page.url.path + "?" + page.url.query.decode()]))
     with TestClient(create_app(s), base_url=ADMIN) as anna:
         failures.update(audit(anna, ADMIN, [invite]))
         anna.post(invite, data={"password": "anna password 1", "again": "anna password 1"})

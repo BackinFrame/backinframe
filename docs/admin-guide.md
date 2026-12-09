@@ -26,11 +26,14 @@ and Discord in [section 5](#5-e-mail-telegram-signal-matrix-and-discord).
 |---|---|---|
 | What the recipient installs | nothing: they open a link and, on an iPhone, add it to the home screen | the free ntfy app, then subscribe to a topic |
 | What they see | a notification, plus a gallery of everything they received | a notification with the photo attached |
-| What you need | an https address for port 5079 (reverse proxy or tunnel); at home plain http works too, without notifications | nothing: works through the public ntfy.sh without open ports |
+| What you need | at home: nothing, it works on port 5079 straight away (without notifications); for notifications and use outside your network: an https address for port 5079 (reverse proxy or tunnel) | nothing: works through the public ntfy.sh without open ports |
 | Where photos pass through | only your server; the push message itself is end-to-end encrypted | briefly stored on ntfy.sh, or your own ntfy server |
 
-Without `BACKINFRAME_APP_URL` the web app is off and every recipient uses ntfy, so you can
-start without any networking and add the web app later.
+The web app always runs on port 5079. Without `BACKINFRAME_APP_URL`, its links use the address
+you open the admin page with: open it as `http://192.168.1.100:5078` and the links become
+`http://192.168.1.100:5079/…`. That works at home, without notifications. For notifications and
+for use outside your network, give port 5079 an https address (below). Opening port 5079 without
+a personal link shows only a short hint, nothing else.
 
 For ntfy there are two setups:
 
@@ -113,12 +116,11 @@ page is on the home screen).
    ```
 
    A Cloudflare Tunnel or Tailscale Funnel works too. Only port 5079 faces the internet; the
-   admin page on 5078 stays on your own network. Port 5079 serves nothing but `/a/<secret>`
-   pages and `/healthz`.
-2. **Set `BACKINFRAME_APP_URL=https://memories.example.com`** and restart. To try it first on
-   your own network, an address like `http://192.168.1.10:5079` also works: the gallery and the
-   buttons do, notifications don't (browsers only allow them over https). New recipients
-   now use the web app; existing ones can be switched on their page under *Delivery*.
+   admin page on 5078 stays on your own network. Port 5079 serves nothing but `/a/<secret>` and
+   `/u/<secret>` pages, a short hint on `/` and `/healthz`.
+2. **Set `BACKINFRAME_APP_URL=https://memories.example.com`** and restart. From then on every
+   link uses that address. People already using the home address open their new link once.
+   Recipients can be switched between web app and ntfy on their page under *Delivery*.
 3. **Send the link.** The recipient page shows the personal link and a QR code. The recipient
    opens it and taps *Turn on notifications*. On an iPhone they first tap *Share → Add to Home
    Screen* and open Back in Frame from there; the page explains this.
@@ -405,23 +407,25 @@ all have their own pictures of the weekend. Two things help, without anyone need
 - **From:** on the **Photos** page, pick an album and fill in *From (whole album)*, for example
   "Anna". The notification then says "12 March 2025 · 1 year ago · from Anna". It counts for new
   photos in that folder too. A single photo can have its own "from" on its caption page.
-- **Upload links:** under **Upload links** you make a link for one person and one album (new or
-  existing). They open it on their phone, pick photos or videos, and that is all: they cannot see
-  or delete anything. Their name becomes the "from" of their photos. The files go to
-  `data/uploads/<album>/` (not into your photo folder, which stays read-only); photos that came in
-  this way can be removed on their caption page. Upload links run on the web app port, so they need
-  `BACKINFRAME_APP_URL`. Each file is checked (a real photo or video, at most
+- **May add photos:** every person on the **People** page can get this tick (new people have it
+  by default). They get their own upload link for one album, by default named after them. Someone
+  who uses the web app finds an *Add photos* button in it; others get the link and QR code from
+  their page. They pick photos or videos, and that is all: they cannot see or delete anything.
+  Their name becomes the "from" of their photos. Someone who only adds photos is a person with
+  *Receives photos* switched off. The files go to `data/uploads/<album>/` (not into your photo
+  folder, which stays read-only); photos that came in this way can be removed on their caption
+  page. Each file is checked (a real photo or video, at most
   `BACKINFRAME_UPLOAD_MAX_MB`), 50 files per go, 60 uploads an hour per link, and at least 1 GB
-  stays free on the disk. Stop a link when it is no longer needed.
+  stays free on the disk. Untick *May add photos* to stop the link.
 
 Someone who is added separately by several people simply gets several links. If that gets too
-much, agree that one person manages it (with upload links for the others), or set a calmer rhythm.
+much, agree that one person manages it (the others just add photos), or set a calmer rhythm.
 
 ### Hearts and the year review
 
 In the web app a recipient can tap the heart under a photo. The web app tells them the sender
 sees their hearts. A photo with a heart comes back 1.5 times as often for that recipient. The
-**Hearts** page on the admin page shows:
+*Hearts* block on the **Photos** page shows:
 
 - the photos with the most hearts, and from whom;
 - per album and per person: how many memories went out and how many got a heart;
@@ -463,7 +467,7 @@ All settings are environment variables.
 | `BACKINFRAME_POLL_SECONDS` | `20` | How often ntfy button taps are fetched while the live subscription is down (Telegram/Signal: always) |
 | `BACKINFRAME_WEB_HOST` | `0.0.0.0` | Admin page listen address |
 | `BACKINFRAME_WEB_PORT` | `5078` | Admin page port |
-| `BACKINFRAME_APP_URL` | – | Public https address of the web app. Empty = web app off |
+| `BACKINFRAME_APP_URL` | – | Public https address of the web app (needed for notifications). Empty = links use the address the admin page is opened with |
 | `BACKINFRAME_APP_PORT` | `5079` | Web app port (must differ from the admin port) |
 | `BACKINFRAME_VAPID_SUBJECT` | the app address | `mailto:` or `https://` contact for push services |
 | `BACKINFRAME_SMTP_HOST` | – | Mail server for the e-mail channel. Empty = e-mail off |
@@ -486,7 +490,7 @@ All settings are environment variables.
 | `BACKINFRAME_NEXTCLOUD_USER` / `_PASSWORD` | – | User name and an app password |
 | `BACKINFRAME_NEXTCLOUD_FOLDER` | – | Folder inside the user's files, e.g. `Photos/Back in Frame` |
 | `BACKINFRAME_SYNC_MINUTES` | `60` | How often Immich and Nextcloud are checked (≥ 5) |
-| `BACKINFRAME_REACTIONS` | `true` | `false` removes the heart button and the *Hearts* page (§8) |
+| `BACKINFRAME_REACTIONS` | `true` | `false` removes the heart button and the *Hearts* block (§8) |
 | `BACKINFRAME_YEAR_REVIEW` | `true` | `false` sends no year review in January (§8) |
 
 Invalid values stop the program at startup with a clear message, for example
@@ -568,11 +572,11 @@ on again.
 
 ### More admins
 
-The main admin logs in with `BACKINFRAME_ADMIN_PASSWORD`. Under **Admins** every admin can add
-others: fill in a name, and you get a one-time link (valid for 7 days) to send yourself. The new
+The main admin logs in with `BACKINFRAME_ADMIN_PASSWORD`. Every admin can make another person an
+admin with the *Admin* tick on that person's page (or when adding them): you get a one-time link (valid for 7 days) to send yourself. The new
 admin opens it, picks a password (at least 10 characters) and logs in from then on with name and
 password. Each admin can turn on two-step verification and change their own password under
-**Security**. Any admin can remove another; that ends their sessions straight away. The main admin
+**Security**. Any admin can untick another; that ends their sessions straight away. The main admin
 cannot be removed. Passwords are stored as scrypt hashes; the invitation link only as a hash.
 
 The link points to the admin page, so it only works where that page can be reached (your network,

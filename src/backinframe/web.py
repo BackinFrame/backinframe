@@ -76,7 +76,7 @@ def _int(value: str, field: str) -> int:
 def section_of(path: str) -> str:
     """Which menu item a page belongs to, for aria-current in the menu."""
     first = path.strip("/").split("/", 1)[0]
-    if first in ("photos", "uploads", "admins", "hearts", "review", "security"):
+    if first in ("photos", "review", "security"):
         return first
     return "recipients" if first in ("", "recipients") else ""
 
@@ -92,8 +92,10 @@ def create_app(app_service: BackInFrame) -> FastAPI:
     app.add_middleware(security.HeadersMiddleware, extra=ADMIN_HEADERS)
     templates = Jinja2Templates(directory=str(TEMPLATES))
     lang = app_service.lang
+    app_service.adopt_loose_people()  # upload links and admins from before 0.4.0 become people
 
     def render(request: Request, name: str, status: int = 200, **ctx) -> HTMLResponse:
+        app_service.remember_home_address(request.url.hostname or "")
         ctx.update(
             _=lambda key, **kw: i18n.t(lang, key, **kw),
             lang=lang,
@@ -282,34 +284,15 @@ def create_app(app_service: BackInFrame) -> FastAPI:
             return back("/security", err=i18n.t(lang, "ui_err_admin_password", n=adminauth.PASSWORD_MIN))
         return fresh_session(request, "/security", i18n.t(lang, "ui_admin_password_changed"))
 
-    # -- more admins ----------------------------------------------------------------------
-    @app.get("/admins", response_class=HTMLResponse)
-    def admins_page(request: Request):
-        return render(request, "admins.html", admins=auth.admins(), me_id=me(request),
-                      invite_link=request.query_params.get("link", ""))
+    # -- old pages: everything about a person is on their own page now ------------------------
+    @app.get("/admins")
+    @app.get("/uploads")
+    def old_people_pages():
+        return RedirectResponse("/", status_code=303)
 
-    @app.post("/admins")
-    def invite_admin(request: Request, name: str = Form("")):
-        if not auth.enabled:
-            return back("/admins", err=i18n.t(lang, "ui_security_no_password"))
-        try:
-            token = auth.invite(name, me(request))
-        except ValueError as exc:
-            return back("/admins", err=i18n.t(lang, "ui_err_admin_" + str(exc)))
-        link = str(request.base_url).rstrip("/") + "/invite/" + token
-        return render(request, "admins.html", admins=auth.admins(), me_id=me(request), invite_link=link,
-                      invite_qr=qr_svg(link), invite_name=name)
-
-    @app.post("/admins/{admin_id}/remove")
-    def remove_admin(request: Request, admin_id: int):
-        if admin_id == adminauth.MAIN:
-            raise HTTPException(404, "Not found")
-        auth.remove(admin_id)
-        if admin_id == me(request):
-            response = RedirectResponse("/login", status_code=303)
-            response.delete_cookie(adminauth.COOKIE, path="/")
-            return response
-        return back("/admins", msg=i18n.t(lang, "ui_admin_removed"))
+    @app.get("/hearts")
+    def old_hearts_page():
+        return RedirectResponse("/photos#hearts", status_code=303)
 
     @app.get("/invite/{token}", response_class=HTMLResponse)
     def invite_form(request: Request, token: str):
@@ -339,32 +322,56 @@ def create_app(app_service: BackInFrame) -> FastAPI:
         session = auth.create_session("ok", admin_id)
         return with_cookie(back("/", msg=i18n.t(lang, "ui_admin_welcome", name=admin.name)), request, session, "ok")
 
+    def person_extras(r) -> dict:
+        link = app_service.db.person_upload_link(r.id)
+        admin_row = app_service.db.person_admin(r.id)
+        return {"upload": link, "admin": admin_row,
+                "admin_active": bool(admin_row and admin_row["password_hash"])}
+
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
-        last_scan = app_service.db.get_state("last_scan")
-        return render(
-            request, "index.html",
-            recipients=app_service.db.recipients(),
-            counts=app_service.db.media_counts(),
-            last_scan=last_scan[:16].replace("T", " ") if last_scan else "–",
-            sources=app_service.source_status(),
-        )
+        people = app_service.db.recipients()
+        return render(request, "index.html", recipients=people, extras={r.id: person_extras(r) for r in people})
+
+    def make_admin(request: Request, r) -> str:
+        """Invite person ``r`` as admin; returns the query string that shows the link once."""
+        token = auth.invite(r.name, me(request), recipient_id=r.id)
+        return "invite=" + quote(token)
 
     @app.post("/recipients")
-    def add_recipient(name: str = Form(""), delivery: str = Form(""), address: str = Form(""),
-                      language: str = Form("")):
+    def add_recipient(request: Request, name: str = Form(""), delivery: str = Form(""), address: str = Form(""),
+                      language: str = Form(""), receives: str = Form(""), uploads_on: str = Form(""),
+                      admin_on: str = Form(""), roles: str = Form("")):
+        if not roles:  # a post without the role checkboxes (scripts, older pages): receives photos
+            receives = "1"
         try:
-            r = app_service.create_recipient(name, delivery=delivery or None, address=address, language=language)
+            r = app_service.create_recipient(name, delivery=delivery or None, address=address, language=language,
+                                             welcome=bool(receives))
         except ValueError as exc:
             return back("/", err=validation_message(exc))
-        return back(f"/recipients/{r.id}")
+        if not receives:
+            r = app_service.update_recipient(r.id, enabled=False)
+        if uploads_on:
+            app_service.set_uploads(r.id, True)
+        query = ""
+        if admin_on and auth.enabled:
+            try:
+                query = "?" + make_admin(request, r)
+            except ValueError as exc:
+                return back(f"/recipients/{r.id}", err=i18n.t(lang, "ui_err_admin_" + str(exc)))
+        return back(f"/recipients/{r.id}{query}")
 
     @app.get("/recipients/{rid}", response_class=HTMLResponse)
     def show_recipient(request: Request, rid: int):
         r = recipient_or_404(rid)
         url = app_service.subscribe_url(r)
         link = app_service.subscribe_link(r)
-        app_link = app_service.app_link(r) if app_service.settings.app_enabled else ""
+        app_link = app_service.app_link(r)
+        extras = person_extras(r)
+        upload_url = app_service.upload_link_url(extras["upload"]["token"]) if extras["upload"] else ""
+        token = request.query_params.get("invite", "")
+        invite_link = str(request.base_url).rstrip("/") + "/invite/" + token if token and auth.invited(token) else ""
+        albums = sorted({caption.album_name(m, lang) for m in app_service.db.available_media()})
         return render(
             request, "recipient.html", r=r, qr=qr_svg(link), subscribe_url=url, deep_link=link,
             app_link=app_link, app_qr=qr_svg(app_link) if app_link else "",
@@ -375,10 +382,16 @@ def create_app(app_service: BackInFrame) -> FastAPI:
             freq=app_service.frequency_text(r, lang),
             channel=app_service.channels.get(r.delivery),
             channel_info=app_service.channels[r.delivery].info() if r.delivery in app_service.channels else {},
+            upload=extras["upload"], upload_url=upload_url, upload_qr=qr_svg(upload_url) if upload_url else "",
+            upload_album=extras["upload"]["album"] if extras["upload"] else r.name, albums=albums,
+            admin=extras["admin"], admin_active=extras["admin_active"], is_me=bool(
+                extras["admin"] and extras["admin"]["id"] == me(request)),
+            invite_link=invite_link, invite_qr=qr_svg(invite_link) if invite_link else "",
         )
 
     @app.post("/recipients/{rid}")
     def save_recipient(
+        request: Request,
         rid: int,
         name: str = Form(...),
         per_day: str = Form(...),
@@ -391,27 +404,55 @@ def create_app(app_service: BackInFrame) -> FastAPI:
         address: str = Form(""),
         language: str = Form(""),
         year_review: str = Form(""),
+        uploads_on: str = Form(""),
+        upload_album: str = Form(""),
+        admin_on: str = Form(""),
+        roles: str = Form(""),  # set by the form: the role checkboxes below count
     ):
         current = recipient_or_404(rid)
         try:
-            app_service.update_recipient(
+            r = app_service.update_recipient(
                 rid, delivery=delivery or current.delivery, address=address, language=language,
                 name=name.strip(), per_day=_int(per_day, "per_day"),
                 every_days=_int(every_days, "every_days"), window_start=window_start,
                 window_end=window_end, min_gap_minutes=_int(min_gap_minutes, "min_gap_minutes"),
                 enabled=bool(enabled), year_review=bool(year_review),
             )
+            if roles:
+                app_service.set_uploads(rid, bool(uploads_on), upload_album)
         except ValueError as exc:
             return back(f"/recipients/{rid}", err=validation_message(exc))
-        return back(f"/recipients/{rid}", msg=i18n.t(lang, "ui_saved"))
+        except uploads.UploadError as exc:
+            return back(f"/recipients/{rid}", err=i18n.t(lang, "ui_err_upload_" + str(exc)))
+        here = f"/recipients/{rid}"
+        if auth.enabled and roles:
+            admin_row = app_service.db.person_admin(rid)
+            if admin_on and admin_row is None:
+                try:
+                    here += "?" + make_admin(request, r)
+                except ValueError as exc:
+                    return back(here, err=i18n.t(lang, "ui_err_admin_" + str(exc)))
+            elif admin_row is not None and not admin_on:
+                auth.remove(admin_row["id"])
+                if admin_row["id"] == me(request):
+                    response = RedirectResponse("/login", status_code=303)
+                    response.delete_cookie(adminauth.COOKIE, path="/")
+                    return response
+            elif admin_row is not None and admin_row["name"] != r.name:
+                auth.rename(admin_row["id"], r.name)
+        return back(here, msg=i18n.t(lang, "ui_saved"))
+
+    @app.post("/recipients/{rid}/invite")
+    def new_invite(request: Request, rid: int):
+        r = recipient_or_404(rid)
+        if not auth.enabled:
+            raise HTTPException(404, "Not found")
+        try:
+            return back(f"/recipients/{rid}?" + make_admin(request, r))
+        except ValueError as exc:
+            return back(f"/recipients/{rid}", err=i18n.t(lang, "ui_err_admin_" + str(exc)))
 
     # -- hearts and the year review ------------------------------------------------------
-    @app.get("/hearts", response_class=HTMLResponse)
-    def hearts_page(request: Request):
-        overview = insights.hearts(app_service.db.app_sends())
-        return render(request, "hearts.html", overview=overview,
-                      app_recipients=[r for r in app_service.db.recipients() if r.delivery == "app"])
-
     @app.get("/review", response_class=HTMLResponse)
     def review_page(request: Request, year: int = 0):
         now = app_service.now()
@@ -443,7 +484,14 @@ def create_app(app_service: BackInFrame) -> FastAPI:
         page = max(1, page)
         items, total = app_service.db.media_page(folder, (page - 1) * PHOTOS_PER_PAGE, PHOTOS_PER_PAGE)
         pages = max(1, -(-total // PHOTOS_PER_PAGE))
-        return render(request, "photos.html", items=items, folders=folders, folder=folder, page=page,
+        app_people = [r for r in app_service.db.recipients() if r.delivery == "app"]
+        overview = insights.hearts(app_service.db.app_sends()) if app_people else None
+        last_scan = app_service.db.get_state("last_scan")
+        return render(request, "photos.html", overview=overview, app_recipients=app_people,
+                      counts=app_service.db.media_counts(),
+                      last_scan=last_scan[:16].replace("T", " ") if last_scan else "–",
+                      sources=app_service.source_status(),
+                      items=items, folders=folders, folder=folder, page=page,
                       pages=pages, total=total, album_name=lambda m: caption.album_name(m, lang),
                       folder_sender=app_service.db.album_sender(folder) if folder is not None else "",
                       folder_label=lambda f: i18n.t(lang, "ui_photos_uploaded", album=f[len("@upload/"):])
@@ -483,32 +531,6 @@ def create_app(app_service: BackInFrame) -> FastAPI:
         if sender is not None:
             app_service.db.set_sender(media_id, clean(sender, uploads.NAME_MAX))
         return back(here, msg=i18n.t(lang, "ui_saved"))
-
-    # -- upload links -------------------------------------------------------------------------------
-    @app.get("/uploads", response_class=HTMLResponse)
-    def uploads_page(request: Request):
-        links = [dict(row) | {"url": app_service.upload_link_url(row["token"])}
-                 for row in app_service.db.upload_links()]
-        for link in links:
-            link["qr"] = qr_svg(link["url"]) if link["url"] else ""
-        albums = sorted({caption.album_name(m, lang) for m in app_service.db.available_media()} |
-                        {row["album"] for row in links})
-        return render(request, "uploads.html", links=links, albums=albums, can=bool(app_service.settings.app_url))
-
-    @app.post("/uploads")
-    def add_upload_link(album: str = Form(""), name: str = Form("")):
-        if not app_service.settings.app_url:
-            return back("/uploads", err=i18n.t(lang, "ui_uploads_need_app"))
-        try:
-            app_service.create_upload_link(album, name)
-        except uploads.UploadError as exc:
-            return back("/uploads", err=i18n.t(lang, "ui_err_upload_" + str(exc)))
-        return back("/uploads", msg=i18n.t(lang, "ui_uploads_made"))
-
-    @app.post("/uploads/{link_id}/revoke")
-    def revoke_upload_link(link_id: int):
-        app_service.db.revoke_upload_link(link_id, app_service.now())
-        return back("/uploads", msg=i18n.t(lang, "ui_uploads_revoked"))
 
     @app.post("/photos/{media_id}/delete")
     def delete_photo(media_id: int, folder: str | None = Form(None), page: int = Form(1)):
@@ -561,20 +583,27 @@ def create_app(app_service: BackInFrame) -> FastAPI:
         return back(f"/recipients/{rid}", msg=i18n.t(lang, "ui_saved"))
 
     @app.post("/recipients/{rid}/delete")
-    def delete(rid: int):
+    def delete(request: Request, rid: int):
         recipient_or_404(rid)
+        admin_row = app_service.db.person_admin(rid)
+        if admin_row is not None:
+            auth.remove(admin_row["id"])
         app_service.delete_recipient(rid)
+        if admin_row is not None and admin_row["id"] == me(request):
+            response = RedirectResponse("/login", status_code=303)
+            response.delete_cookie(adminauth.COOKIE, path="/")
+            return response
         return back("/")
 
     @app.post("/rescan")
     def rescan():
         res = app_service.rescan()
-        return back("/", msg=i18n.t(lang, "ui_scanned", added=res.added, removed=res.removed, total=res.total))
+        return back("/photos", msg=i18n.t(lang, "ui_scanned", added=res.added, removed=res.removed, total=res.total))
 
     @app.post("/sources/sync")
     def sync_sources():
         started = app_service.sync_in_background()
-        return back("/", msg=i18n.t(lang, "ui_sync_started" if started else "ui_sync_running"))
+        return back("/photos", msg=i18n.t(lang, "ui_sync_started" if started else "ui_sync_running"))
 
     @app.get("/fonts/{name}.woff2")
     def admin_font(name: str):

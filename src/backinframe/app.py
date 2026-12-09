@@ -56,6 +56,7 @@ class AppView:
     lang: str
     rhythm: str
     paused: bool
+    upload_path: str = ""  # '/u/<token>' when this person may add photos: a button in the app
 
 
 class Backend(Protocol):
@@ -150,7 +151,7 @@ def router(backend: Backend) -> APIRouter:
             "_": lambda key, **kw: i18n.t(v.lang, key, **kw), "lang": v.lang, "name": v.name, "base": base,
             "vapid_key": backend.vapid_public_key, "rhythm": v.rhythm, "paused": v.paused,
             "items": backend.gallery(token), "texts": texts(v.lang),
-            "hearts": getattr(backend, "reactions_enabled", False),
+            "hearts": getattr(backend, "reactions_enabled", False), "upload_path": v.upload_path,
         })
         return secure(resp)
 
@@ -335,7 +336,8 @@ class CoreBackend:
         paused = r.paused_until.date() if r.paused_until and r.paused_until > self.svc.now() else None
         lang = self.svc.lang_of(r)
         text, is_paused = rhythm(lang, self.svc.frequency_text(r), r.window_start, r.window_end, paused)
-        return AppView(r.name, lang, text, is_paused)
+        link = self.svc.db.person_upload_link(r.id)
+        return AppView(r.name, lang, text, is_paused, f"/u/{link['token']}" if link else "")
 
     def view(self, token: str) -> AppView | None:
         r = self._recipient(token)
@@ -414,5 +416,22 @@ def create_recipient_app(svc: BackInFrame) -> FastAPI:
     @app.get("/healthz")
     def health():
         return JSONResponse({"status": "ok", "version": __version__})
+
+    root_templates = Jinja2Templates(directory=str(TEMPLATES))
+
+    @app.get("/", response_class=HTMLResponse)
+    def root(request: Request):
+        """Someone opened the bare address: say what to do, show nothing else."""
+        header = request.headers.get("accept-language", "")
+        lang = i18n.normalize(header) if header else svc.settings.language
+        resp = root_templates.TemplateResponse(request, "app_root.html", {
+            "_": lambda key, **kw: i18n.t(lang, key, **kw), "lang": lang, "base": "",
+        })
+        resp.headers["Content-Security-Policy"] = CSP
+        return resp
+
+    @app.get("/font/{name}.woff2")
+    def root_font(name: str):
+        return font_response(name)
 
     return app
